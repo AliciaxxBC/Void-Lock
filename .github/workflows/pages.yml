@@ -48,4 +48,26 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Deploy
+        id: deployment
         uses: actions/deploy-pages@v4
+      - name: Fetch and verify the live main.js
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="https://aliciaxxbc.github.io/Void-Lock/main.js?verify=${GITHUB_RUN_ID}"
+          downloaded=""
+          for attempt in {1..10}; do
+            if curl --fail --silent --show-error --location --max-time 45 "$url" --output /tmp/void-lock-live-main.js; then
+              downloaded="yes"
+              break
+            fi
+            echo "Pages asset is not ready yet (attempt ${attempt}/10)."
+            sleep 6
+          done
+          test "$downloaded" = "yes"
+          bytes="$(wc -c < /tmp/void-lock-live-main.js)"
+          echo "Live main.js size: ${bytes} bytes"
+          test "$bytes" -ge 10000
+          node --check /tmp/void-lock-live-main.js
+          grep -q "VOID_LOCK" /tmp/void-lock-live-main.js
+          echo "Live Pages main.js is present, exceeds 10,000 bytes and passes node --check."
