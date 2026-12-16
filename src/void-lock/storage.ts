@@ -2,7 +2,7 @@ import { VOID_LOCK_IDENTITY, VOID_LOCK_VERSION } from "./config";
 import { voidLockSanitizeAttempts } from "./combination";
 import { voidLockSanitizeLog } from "./log";
 import { voidLockSanitizeStrict } from "./strict";
-import { voidLockSanitizeLocks, voidLockSanitizeProfiles, voidLockSanitizeSynced } from "./sanitize";
+import { voidLockSanitizeBlockControls, voidLockSanitizeLocks, voidLockSanitizeProfiles, voidLockSanitizeSynced } from "./sanitize";
 import { voidLockSanitizeSettingsLock } from "./owner-settings";
 import { createVoidLockStorage, type VoidLockStorage } from "./types";
 import { voidLockSanitizePublicSnapshot } from "./snapshot";
@@ -59,7 +59,7 @@ export function voidLockLoadStorage(): VoidLockStorage {
     next.ledger = isRecord(source.ledger) ? source.ledger as VoidLockStorage["ledger"] : {};
     next.remoteMembers = Array.isArray(source.remoteMembers)
       ? source.remoteMembers.filter((v): v is number => Number.isSafeInteger(v) && v >= 0).slice(0, 80) : [];
-    Object.assign(next, voidLockSanitizeStrict(source), voidLockSanitizeSettingsLock(source));
+    Object.assign(next, voidLockSanitizeStrict(source), voidLockSanitizeSettingsLock(source), voidLockSanitizeBlockControls(source));
     next.lastSeen = typeof source.lastSeen === "number" && Number.isFinite(source.lastSeen) ? source.lastSeen : undefined;
     voidLockState = next;
   }
@@ -122,6 +122,7 @@ export function voidLockPublicStorage(): Record<string, unknown> {
     remoteEnabled: voidLockState.remoteEnabled,
     remoteMinimumRole: voidLockState.remoteMinimumRole,
     remoteMembers: [...voidLockState.remoteMembers],
+    ...voidLockSanitizeBlockControls(voidLockState),
     log: voidLockSanitizeLog(voidLockState.log),
     ...voidLockSanitizeStrict(voidLockState as unknown as Record<string, unknown>)
   };
