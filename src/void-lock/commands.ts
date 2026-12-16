@@ -111,6 +111,7 @@ function handleVstrict(args: string[]): void {
     delete voidLockState.strictByName;
   } else if (action === "permanent") {
     if (!voidLockState.strict) { report("Enable strict mode first."); return; }
+    if (Player.Ownership?.MemberNumber !== Player.MemberNumber) { report("Only the full owner can make strict mode permanent."); return; }
     if (!confirm("Make Void Lock strict mode permanent? It cannot be disabled from this interface.")) return;
     voidLockState.strictPermanent = true;
     voidLockWriteStrictMarker();
