@@ -5,6 +5,11 @@ const root = resolve(".");
 const allowed = new Set(["README.md", "NOTICE", "LICENSE", "PROGRESS.md", "tests/collision/identity.test.ts"]);
 const forbidden = [
   ["Divine", " ", "Padlock"].join(""),
+  ["Divine", "Padlock"].join(""),
+  ["divine", "-", "padlock"].join(""),
+  ["DIVINE", "_PADLOCK"].join(""),
+  ["Lucy", "Lock"].join(""),
+  ["LUCY", "LOCK"].join(""),
   ["divine", "Padlock"].join(""),
   ["ULTIMATE", "_PADLOCK"].join(""),
   ["Ultimate", "Padlock"].join(""),
