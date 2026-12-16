@@ -226,7 +226,7 @@ function installSpeechFilter(): void {
     });
     if (filtered.removed.length > 0) {
       args[0] = filtered.message;
-      voidLockLogger.debug("Removed hidden original speech fields: " + filtered.removed.join(", "));
+      voidLockLogger.info("Removed hidden original speech fields: " + filtered.removed.join(", "));
     }
     return next(args);
   });
