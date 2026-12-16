@@ -4,6 +4,7 @@ import { voidLockRegisterCommands } from "./void-lock/commands";
 import { voidLockStartEnforcement } from "./void-lock/enforcement";
 import { voidLockLogger } from "./void-lock/logging";
 import { voidLockAlreadyLoaded, voidLockHookStatus, voidLockRegisterMod } from "./void-lock/mod";
+import { voidLockStartMessaging } from "./void-lock/messaging";
 import { voidLockStartRoomSync, voidLockBroadcastSnapshot } from "./void-lock/network";
 import { voidLockRegisterSettingsMenu } from "./void-lock/ui";
 import { voidLockLoadStorage, voidLockSaveStorage, voidLockWriteStrictMarker } from "./void-lock/storage";
@@ -231,6 +232,18 @@ async function lifecycle(): Promise<never> {
       } catch (error) {
         if (Date.now() - lastSdkWarning > 30_000) {
           voidLockLogger.error("Mod SDK registration is not ready yet; retrying.", error);
+          lastSdkWarning = Date.now();
+        }
+      }
+    }
+
+    if (voidLockAlreadyLoaded()) {
+      try {
+        // Account/hidden-message handlers do not depend on Player and are installed like upstream at the login screen.
+        voidLockStartMessaging();
+      } catch (error) {
+        if (Date.now() - lastSdkWarning > 30_000) {
+          voidLockLogger.warn("Pre-login message hooks are not ready yet; retrying.", error);
           lastSdkWarning = Date.now();
         }
       }
