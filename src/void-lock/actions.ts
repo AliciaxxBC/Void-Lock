@@ -1,8 +1,8 @@
 import { VOID_LOCK_BASE_LOCKS, VOID_LOCK_IDENTITY } from "./config";
 import { voidLockAppendLog } from "./log";
 import { voidLockRelationship } from "./relations";
-import { voidLockCanUseBaseLock, voidLockGetSettings, voidLockHasKey, voidLockIsMarked, voidLockMark, voidLockRegisterItem, voidLockSaveItem, voidLockUnmark } from "./registry";
-import { voidLockSanitizeUpdate, type VoidLockUpdate } from "./updates";
+import { voidLockCanPutOn, voidLockCanUseBaseLock, voidLockGetSettings, voidLockHasKey, voidLockIsMarked, voidLockMark, voidLockRegisterItem, voidLockSaveItem, voidLockUnmark } from "./registry";
+import { voidLockSanitizeUpdate, type VoidLockUpdate, type VoidLockUpdateContext } from "./updates";
 import { voidLockCreateCombination, voidLockVerifyCombination, VoidLockAttemptLimiter } from "./combination";
 import { voidLockState, voidLockSaveStorage, voidLockStorageFor } from "./storage";
 import type { VoidLockEntry, VoidLockStorage } from "./types";
@@ -10,7 +10,15 @@ import type { VoidLockEntry, VoidLockStorage } from "./types";
 type Group = AssetGroupItemName;
 type CharacterLike = Character;
 
-const limiter = new VoidLockAttemptLimiter(voidLockState.attempts, Date.now, voidLockSaveStorage);
+let limiterState: typeof voidLockState.attempts | null = null;
+let limiter: VoidLockAttemptLimiter | null = null;
+function attemptLimiter(): VoidLockAttemptLimiter {
+  if (limiterState !== voidLockState.attempts || !limiter) {
+    limiterState = voidLockState.attempts;
+    limiter = new VoidLockAttemptLimiter(limiterState, Date.now, voidLockSaveStorage);
+  }
+  return limiter;
+}
 
 function log(kind: Parameters<typeof voidLockAppendLog>[1]["kind"], group?: string, by?: number, detail?: string): void {
   voidLockState.log = voidLockAppendLog(voidLockState.log, { kind, group, by, detail });
@@ -84,15 +92,16 @@ export async function voidLockSetCombination(group: Group, type: "pin" | "passwo
 export async function voidLockCheckCombination(group: Group, member: number, value: string): Promise<"ok" | "wrong" | "blocked" | "none"> {
   const entry = voidLockState.locks[group];
   if (!entry?.combination) return "none";
-  if (limiter.isBlocked(member)) return "blocked";
+  const limit = attemptLimiter();
+  if (limit.isBlocked(member)) return "blocked";
   const valid = await voidLockVerifyCombination(entry.combination, value);
   if (valid) {
-    limiter.recordSuccess(member);
+    limit.recordSuccess(member);
     return "ok";
   }
-  limiter.recordFailure(member);
+  limit.recordFailure(member);
   log("wrong_combination", group, member);
-  if (limiter.isBlocked(member)) log("combination_lockout", group, member, String(Math.ceil(limiter.blockedFor(member) / 60_000)) + "m");
+  if (limit.isBlocked(member)) log("combination_lockout", group, member, String(Math.ceil(limit.blockedFor(member) / 60_000)) + "m");
   return "wrong";
 }
 
@@ -107,7 +116,7 @@ export async function voidLockApplyUpdate(
   const relation = voidLockRelationship(wearer, actor);
   const storage = voidLockStorageFor(wearer) as VoidLockStorage | null;
   if (!storage) return false;
-  const context = {
+  const context: VoidLockUpdateContext = {
     authorised: true,
     strict: storage.strict === true,
     current: { baseLock: entry.baseLock, minimumRole: entry.minimumRole, soleKey: entry.soleKey },
@@ -152,7 +161,7 @@ function voidLockCanSetVoidRole(wearer: CharacterLike, actor: CharacterLike, rol
 
 export function voidLockCanUnlockByCombination(wearer: CharacterLike, group: Group, member: number): boolean {
   const entry = voidLockGetSettings(wearer, group);
-  return !!entry?.combination && !limiter.isBlocked(member);
+  return !!entry?.combination && !attemptLimiter().isBlocked(member);
 }
 
 export function voidLockBaseLocks(): readonly string[] {
