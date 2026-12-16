@@ -21,7 +21,7 @@ const PAGES: Array<{ id: Page; label: string; icon: string }> = [
   { id: "language", label: "Language", icon: "文" }
 ];
 let root: HTMLDivElement | null = null;
-let main: HTMLDivElement | null = null;
+let main: HTMLElement | null = null;
 let activePage: Page = "overview";
 let toastNode: HTMLDivElement | null = null;
 
@@ -45,12 +45,12 @@ function toast(message: string): void {
   setTimeout(() => { toastNode?.remove(); toastNode = null; }, 4000);
 }
 function save(): void { voidLockSaveStorage(); renderPage(); }
-function heading(eyebrow: string, title: string, description: string): HTMLDivElement {
+function heading(eyebrow: string, title: string, description: string): HTMLElement {
   const result = node("div", "vl-page");
   result.append(node("p", "vl-eyebrow", eyebrow), node("h2", "vl-title", title), node("p", "vl-subtitle", description));
   return result;
 }
-function card(title: string, description: string, accent = false): HTMLDivElement {
+function card(title: string, description: string, accent = false): HTMLElement {
   const result = node("section", "vl-card" + (accent ? " vl-card--accent" : ""));
   result.append(node("h3", "", title), node("p", "vl-muted", description));
   return result;
@@ -383,8 +383,9 @@ export function voidLockOpenPanel(): void {
     nav.append(item);
   }
   nav.append(node("div", "vl-nav-foot", VOID_LOCK_IDENTITY.name + " · separate local settings"));
-  main = node("main", "vl-main");
-  layout.append(nav, main);
+  const mainElement = node("main", "vl-main");
+  main = mainElement;
+  layout.append(nav, mainElement);
   root.append(style, header, layout);
   document.body.append(root);
   renderPage();
