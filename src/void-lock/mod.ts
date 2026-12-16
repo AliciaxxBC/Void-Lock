@@ -6,16 +6,46 @@ type ModApi = {
   hookFunction(name: string, priority: number, callback: HookCallback): () => void;
   callOriginal(name: string, args: unknown[], context?: unknown): unknown;
 };
-type GlobalApi = { registerMod(options: Record<string, unknown>): ModApi; getModsInfo(): Array<{ name: string }> };
+type GlobalApi = {
+  registerMod(options: Record<string, unknown>): ModApi;
+  getModsInfo(): Array<{ name: string }>;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
 
 function resolveSdk(value: unknown): GlobalApi {
-  const source = value as { registerMod?: unknown; getModsInfo?: unknown; default?: GlobalApi };
-  if (typeof source?.registerMod === "function" && typeof source?.getModsInfo === "function") return source as GlobalApi;
-  if (typeof source?.default?.registerMod === "function") return source.default;
-  throw new Error("Bondage Club Mod SDK unavailable");
+  if (!isRecord(value)) throw new Error("Bondage Club Mod SDK export is unavailable.");
+  const root = value as Record<string, unknown>;
+  const candidate = isRecord(root.default) ? root.default : root;
+  const register = candidate.registerMod ?? root.registerMod;
+  const getInfo = candidate.getModsInfo ?? root.getModsInfo;
+
+  if (typeof register !== "function") {
+    throw new Error("Bondage Club Mod SDK registerMod() is not available yet.");
+  }
+
+  return {
+    registerMod: (options) => (register as (this: unknown, options: Record<string, unknown>) => ModApi).call(candidate, options),
+    getModsInfo: () => {
+      if (typeof getInfo !== "function") return [];
+      const result = (getInfo as (this: unknown) => unknown).call(candidate);
+      return Array.isArray(result)
+        ? result.filter((entry): entry is { name: string } =>
+            isRecord(entry) && typeof entry.name === "string")
+        : [];
+    }
+  };
 }
-const sdk = resolveSdk(bcModSdkImport);
+
+let sdk: GlobalApi | null = null;
 let api: ModApi | null = null;
+
+function getSdk(): GlobalApi {
+  if (!sdk) sdk = resolveSdk(bcModSdkImport);
+  return sdk;
+}
 
 export const VoidLockHookPriority = Object.freeze({
   OBSERVE: 0,
@@ -27,8 +57,11 @@ export const VoidLockHookPriority = Object.freeze({
 
 export function voidLockRegisterMod(): boolean {
   if (api) return true;
-  if (sdk.getModsInfo().some((mod) => mod.name === VOID_LOCK_IDENTITY.sdkName)) return false;
-  api = sdk.registerMod({
+  const currentSdk = getSdk();
+  if (currentSdk.getModsInfo().some((mod) => mod.name === VOID_LOCK_IDENTITY.sdkName)) {
+    return false;
+  }
+  api = currentSdk.registerMod({
     name: VOID_LOCK_IDENTITY.sdkName,
     fullName: VOID_LOCK_IDENTITY.name,
     version: VOID_LOCK_VERSION,
