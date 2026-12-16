@@ -5,6 +5,7 @@ import { voidLockCanPutOn, voidLockHasKey, voidLockLockGroups } from "./registry
 import { voidLockApplyPublicStorage, voidLockPublicStorage, voidLockSaveStorage, voidLockState } from "./storage";
 import { voidLockLogger } from "./logging";
 import { voidLockAppendLog } from "./log";
+import { voidLockBlockDecision, voidLockSetBlockControl, type VoidLockBlockKind } from "./block-controls";
 import type { VoidLockUpdate } from "./updates";
 
 type Group = AssetGroupItemName;
@@ -38,6 +39,10 @@ export function voidLockSendUnlockRequest(wearer: Character, group: Group, combi
 export function voidLockSendUpdateRequest(wearer: Character, group: Group, update: VoidLockUpdate): void {
   if (typeof wearer.MemberNumber !== "number") return;
   voidLockSendPacket("request-update", { group, target: wearer.MemberNumber, update }, wearer.MemberNumber);
+}
+export function voidLockSendBlockRequest(wearer: Character, kind: VoidLockBlockKind, disabled: boolean): void {
+  if (typeof wearer.MemberNumber !== "number") return;
+  voidLockSendPacket("request-block", { target: wearer.MemberNumber, kind, disabled }, wearer.MemberNumber);
 }
 export function voidLockSendStrictRequest(wearer: Character, action: "enable" | "disable" | "lock" | "unlock"): void {
   if (typeof wearer.MemberNumber !== "number") return;
@@ -144,6 +149,39 @@ export function voidLockRegisterPackets(): void {
     voidLockSaveStorage();
     respond(sender.MemberNumber!, "vl-strict-result", { ok: true, action });
     voidLockBroadcastSnapshot();
+  });
+
+  voidLockOnPacket<{ target?: unknown; kind?: unknown; disabled?: unknown }>("vl-request-block", (data, sender) => {
+    if (data.target !== Player.MemberNumber ||
+      (data.kind !== "garble" && data.kind !== "deaf" && data.kind !== "bcx") ||
+      typeof data.disabled !== "boolean") return;
+    const kind = data.kind as VoidLockBlockKind;
+    const relation = voidLockRelationship(Player, sender);
+    const decision = voidLockBlockDecision(kind, relation, sender.MemberNumber === Player.MemberNumber);
+    if (decision === "deny") {
+      respond(sender.MemberNumber!, "vl-block-result", { ok: false, kind, reason: "permission" });
+      return;
+    }
+    const accepted = decision === "allow" || confirm(
+      CharacterNickname(sender) + " requests to change your " + kind + " block control. Allow this?"
+    );
+    if (!accepted) {
+      respond(sender.MemberNumber!, "vl-block-result", { ok: false, kind, reason: "refused" });
+      return;
+    }
+    voidLockSetBlockControl(voidLockState, kind, data.disabled, sender.MemberNumber!, CharacterNickname(sender));
+    voidLockState.log = voidLockAppendLog(voidLockState.log, {
+      kind: "config_changed", by: sender.MemberNumber, detail: "block " + kind + " " + (data.disabled ? "off" : "on")
+    });
+    voidLockSaveStorage();
+    respond(sender.MemberNumber!, "vl-block-result", { ok: true, kind, disabled: data.disabled });
+    voidLockBroadcastSnapshot();
+  });
+
+  voidLockOnPacket<{ kind?: unknown; ok?: unknown; reason?: unknown }>("vl-block-result", (data, sender) => {
+    if (data.kind !== "garble" && data.kind !== "deaf" && data.kind !== "bcx") return;
+    voidLockLogger.info("Block control " + data.kind + " request " +
+      (data.ok === true ? "accepted" : "refused") + " by " + CharacterNickname(sender) + ".");
   });
 
   voidLockOnPacket<{ groups?: unknown }>("vl-request-ping", (_data, sender) => {
