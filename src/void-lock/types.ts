@@ -28,7 +28,7 @@ export interface VoidLockEntry {
   memberNumbers?: number[];
   note?: string;
   combination?: VoidLockCombination;
-  unlockTime?: number;
+  unlockTime?: number | null;
   onlineTimer?: boolean;
   removeOnTimer?: boolean;
   hideTimer?: boolean;
