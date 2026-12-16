@@ -6,6 +6,7 @@ import { voidLockState, voidLockSaveStorage, voidLockStorageFor } from "./storag
 import { voidLockAppendLog } from "./log";
 import { voidLockCanPutOn, voidLockSaveItem } from "./registry";
 import { voidLockSendPacket } from "./messaging";
+import { voidLockNow } from "./clock";
 import { voidLockGuardAccountUpdate } from "./account-guard";
 import { voidLockFilterSpeechOriginal } from "./anti-deaf";
 import { voidLockDeserializeMarker, voidLockSerializeMarker } from "./marker";
@@ -339,7 +340,7 @@ function installVoidLockAssetHook(): void {
       storage.locks[group] = {
         item: saved,
         owner: actor.MemberNumber,
-        placedAt: Date.now(),
+        placedAt: voidLockNow(),
         baseLock: "ExclusivePadlock"
       };
       voidLockSaveStorage();
