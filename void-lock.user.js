@@ -82,6 +82,18 @@
       );
     };
 
+    window.addEventListener("error", (event) => {
+      const file = typeof event.filename === "string" ? event.filename : "";
+      if (file.includes("Void-Lock/main.js") || String(event.message ?? "").includes("Void Lock")) {
+        fail("The main bundle raised a page error during startup.", {
+          message: event.message,
+          filename: file,
+          line: event.lineno,
+          column: event.colno
+        });
+      }
+    }, true);
+
     window.addEventListener("securitypolicyviolation", (event) => {
       const blocked = event.blockedURI || "(unknown source)";
       if (blocked.includes("github.io") || blocked.startsWith("blob:") || blocked === "inline") {
@@ -92,6 +104,7 @@
       }
     }, { once: true });
 
+    log("Attaching the main bundle to the Bondage Club page.");
     (document.head || document.documentElement).appendChild(script);
   }
 
