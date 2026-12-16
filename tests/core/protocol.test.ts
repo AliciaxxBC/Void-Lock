@@ -14,6 +14,6 @@ describe("Void Lock wire identity", () => {
   it("round-trips private beeps without reusing another protocol key", () => {
     const packet = { name: "status", data: { active: true } };
     expect(voidLockDecodeBeep(voidLockEncodeBeep(packet))).toEqual({ name: "vl-status", data: packet.data });
-    expect(voidLockDecodeBeep(JSON.stringify({ mod: "Lucy Lock", name: "vl-status" }))).toBeNull();
+    expect(voidLockDecodeBeep(JSON.stringify({ mod: "UNRELATED_ADDON", name: "vl-status" }))).toBeNull();
   });
 });
