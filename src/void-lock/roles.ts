@@ -75,7 +75,7 @@ export interface VoidLockBaseLockContext {
 }
 
 export function voidLockCanChangeBaseLock(lock: VoidLockBaseLock, ctx: VoidLockBaseLockContext): boolean {
-  if (!ctx.placer && !ctx.owner) return false;
+  if (!ctx.placer && !ctx.owner && !ctx.self) return false;
   if (lock === "LoversPadlock") return ctx.owner || (ctx.self && ctx.hasLovers) || ctx.loverPair;
   if (lock === "OwnerPadlock") return ctx.owner || (ctx.self && ctx.owned);
   return true;
