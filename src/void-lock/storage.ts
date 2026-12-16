@@ -116,7 +116,7 @@ export function voidLockPublicStorage(): Record<string, unknown> {
     enabled: voidLockState.enabled,
     putMinimumRole: voidLockState.putMinimumRole,
     locks,
-    synced: structuredClone(voidLockState.synced),
+    synced: voidLockState.synced.map((config) => { const { combination: _secret, ...publicConfig } = config; return structuredClone(publicConfig); }),
     remoteEnabled: voidLockState.remoteEnabled,
     remoteMinimumRole: voidLockState.remoteMinimumRole,
     remoteMembers: [...voidLockState.remoteMembers],
