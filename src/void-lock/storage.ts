@@ -3,6 +3,7 @@ import { voidLockSanitizeAttempts } from "./combination";
 import { voidLockSanitizeLog } from "./log";
 import { voidLockSanitizeStrict } from "./strict";
 import { voidLockSanitizeLocks, voidLockSanitizeProfiles, voidLockSanitizeSynced } from "./sanitize";
+import { voidLockSanitizeSettingsLock } from "./owner-settings";
 import { createVoidLockStorage, type VoidLockStorage } from "./types";
 import { voidLockSanitizePublicSnapshot } from "./snapshot";
 
@@ -58,7 +59,8 @@ export function voidLockLoadStorage(): VoidLockStorage {
     next.ledger = isRecord(source.ledger) ? source.ledger as VoidLockStorage["ledger"] : {};
     next.remoteMembers = Array.isArray(source.remoteMembers)
       ? source.remoteMembers.filter((v): v is number => Number.isSafeInteger(v) && v >= 0).slice(0, 80) : [];
-    Object.assign(next, voidLockSanitizeStrict(source));
+    Object.assign(next, voidLockSanitizeStrict(source), voidLockSanitizeSettingsLock(source));
+    next.lastSeen = typeof source.lastSeen === "number" && Number.isFinite(source.lastSeen) ? source.lastSeen : undefined;
     voidLockState = next;
   }
   if (Object.keys(voidLockState.locks).length > 0 || voidLockState.strict) voidLockState.enabled = true;
