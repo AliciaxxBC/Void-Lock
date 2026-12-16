@@ -4,7 +4,7 @@ import { voidLockRelationship } from "./relations";
 import { voidLockCanUseBaseLock, voidLockGetSettings, voidLockHasKey, voidLockIsMarked, voidLockMark, voidLockRegisterItem, voidLockSaveItem, voidLockUnmark } from "./registry";
 import { voidLockSanitizeUpdate, type VoidLockUpdate } from "./updates";
 import { voidLockCreateCombination, voidLockVerifyCombination, VoidLockAttemptLimiter } from "./combination";
-import { voidLockState, voidLockSaveStorage } from "./storage";
+import { voidLockState, voidLockSaveStorage, voidLockStorageFor } from "./storage";
 import type { VoidLockEntry, VoidLockStorage } from "./types";
 
 type Group = AssetGroupItemName;
@@ -62,10 +62,9 @@ export function voidLockUnlock(wearer: CharacterLike, group: Group, actor: Chara
   const entry = voidLockGetSettings(wearer, group);
   if (!entry || !InventoryGet(wearer, group)) return false;
   if (actor.MemberNumber !== entry.owner && !voidLockHasKey(group, actor, wearer)) return false;
-  if (wearer.IsPlayer() && voidLockState.strict) return false;
   voidLockUnmark(InventoryGet(wearer, group));
   InventoryUnlock(wearer, group);
-  const storage = wearer.IsPlayer() ? voidLockState : (wearer as Character & { VoidLock?: VoidLockStorage }).VoidLock;
+  const storage = voidLockStorageFor(wearer) as VoidLockStorage | null;
   if (storage) delete storage.locks[group];
   if (wearer.IsPlayer()) voidLockSaveStorage();
   log(reason, group, actor.MemberNumber, entry.item.name);
@@ -106,9 +105,11 @@ export async function voidLockApplyUpdate(
   const entry = voidLockGetSettings(wearer, group);
   if (!entry || !voidLockHasKey(group, actor, wearer)) return false;
   const relation = voidLockRelationship(wearer, actor);
-  const result = voidLockSanitizeUpdate(update, {
+  const storage = voidLockStorageFor(wearer) as VoidLockStorage | null;
+  if (!storage) return false;
+  const context = {
     authorised: true,
-    strict: !!(wearer as Character & { VoidLock?: VoidLockStorage }).VoidLock?.strict,
+    strict: storage.strict === true,
     current: { baseLock: entry.baseLock, minimumRole: entry.minimumRole, soleKey: entry.soleKey },
     self: actor.MemberNumber === wearer.MemberNumber,
     placer: actor.MemberNumber === entry.owner,
@@ -117,9 +118,16 @@ export async function voidLockApplyUpdate(
     hasLovers: relation.lover,
     owned: relation.owner,
     canSetRole: (role) => voidLockRelationship(wearer, actor).self || voidLockCanSetVoidRole(wearer, actor, role),
-    soleKeyPermission: relation.owner || relation.lover ? "allowed" : "consent"
-  });
-  if (!result.valid || result.soleKeyConsent) return false;
+    soleKeyPermission: relation.owner || relation.lover ? "allowed" as const : "consent" as const
+  };
+  let result = voidLockSanitizeUpdate(update, context);
+  if (!result.valid) return false;
+  if (result.soleKeyConsent) {
+    const accepted = confirm(CharacterNickname(actor) + " is asking to become the sole keyholder for " + group + ". Allow this?");
+    if (!accepted) return false;
+    result = voidLockSanitizeUpdate(update, { ...context, soleKeyPermission: "allowed" });
+  }
+  if (!result.valid) return false;
   const data = result.data;
   if (data.baseLock && !voidLockCanUseBaseLock(actor, wearer, entry, data.baseLock)) return false;
   const updated = { ...entry, ...data } as VoidLockEntry;
@@ -128,7 +136,7 @@ export async function voidLockApplyUpdate(
     else updated.combination = await voidLockCreateCombination(data.combinationToLock.type, data.combinationToLock.value);
   }
   delete (updated as VoidLockEntry & { combinationToLock?: unknown }).combinationToLock;
-  (wearer as Character & { VoidLock?: VoidLockStorage }).VoidLock!.locks[group] = updated;
+  storage.locks[group] = updated;
   if (wearer.IsPlayer()) voidLockSaveStorage();
   log("config_changed", group, actor.MemberNumber);
   return true;
