@@ -1,6 +1,5 @@
 import type { VoidLockStorage } from "./types";
 import type { VoidLockRelationship } from "./roles";
-import { voidLockRelationshipRank } from "./roles";
 
 export type VoidLockBlockKind = "garble" | "deaf" | "bcx";
 export type VoidLockBlockDecision = "allow" | "consent" | "deny";
@@ -25,7 +24,7 @@ export function voidLockBlockDecision(
   wearerIsActor: boolean
 ): VoidLockBlockDecision {
   if (wearerIsActor) return "allow";
-  const rank = voidLockRelationshipRank(actor);
+  const rank = actor.owner ? 5 : actor.lover ? 4 : actor.family ? 3 : actor.whitelist ? 2 : actor.friend ? 1 : 0;
   if (rank >= trustedMinimum[kind]) return "allow";
   if (rank > 0) return "consent";
   return "deny";
