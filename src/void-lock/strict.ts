@@ -51,6 +51,5 @@ export function voidLockSanitizeStrict(raw: Record<string, unknown>): VoidLockSt
     if (typeof raw.strictLockedByName === "string" && raw.strictLockedByName.length <= 50) output.strictLockedByName = raw.strictLockedByName;
   }
   if (raw.allowStrictLock === true) output.allowStrictLock = true;
-  if (raw.remoteUndoOff === true) output.remoteUndoOff = true;
   return output;
 }
