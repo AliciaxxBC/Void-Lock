@@ -13,7 +13,7 @@ export function voidLockWithProfile(
 }
 
 export function voidLockCopyProfileName(name: string, taken: readonly string[]): string {
-  const base = name.replace(/ \\(\\d+\\)$/, "");
+  const base = name.replace(/ \(\d+\)$/, "");
   const names = new Set(taken);
   for (let n = 2; n < 100_000; n++) {
     const suffix = " (" + n + ")";
