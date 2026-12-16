@@ -8,7 +8,7 @@ describe("Void Lock wire identity", () => {
     expect(voidLockDecodePacket(message)).toEqual({ name: "vl-presence", data: { enabled: true } });
   });
   it("ignores messages for other mod identities", () => {
-    expect(voidLockDecodePacket({ Type: "Hidden", Content: "ULTIMATE_PADLOCK", Dictionary: [] })).toBeNull();
+    expect(voidLockDecodePacket({ Type: "Hidden", Content: "UNRELATED_ADDON", Dictionary: [] })).toBeNull();
     expect(voidLockDecodePacket({ Type: "Hidden", Content: "VOID_LOCK", Dictionary: [{ Tag: "ModPacket", Name: "lock" }] })).toBeNull();
   });
   it("round-trips private beeps without reusing another protocol key", () => {
