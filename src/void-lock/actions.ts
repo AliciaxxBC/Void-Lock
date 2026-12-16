@@ -61,7 +61,7 @@ export function voidLockPlace(wearer: CharacterLike, group: Group, actor: Charac
 export function voidLockUnlock(wearer: CharacterLike, group: Group, actor: CharacterLike = Player, reason: "unlocked_key" | "unlocked_combination" | "unlocked_timer" = "unlocked_key"): boolean {
   const entry = voidLockGetSettings(wearer, group);
   if (!entry || !InventoryGet(wearer, group)) return false;
-  if (actor.MemberNumber !== entry.owner && !voidLockHasKey(group, actor, wearer)) return false;
+  if (!voidLockHasKey(group, actor, wearer)) return false;
   voidLockUnmark(InventoryGet(wearer, group));
   InventoryUnlock(wearer, group);
   const storage = voidLockStorageFor(wearer) as VoidLockStorage | null;
@@ -74,7 +74,7 @@ export function voidLockUnlock(wearer: CharacterLike, group: Group, actor: Chara
 
 export async function voidLockSetCombination(group: Group, type: "pin" | "password", value: string): Promise<boolean> {
   const entry = voidLockState.locks[group];
-  if (!entry || !voidLockHasKey(group, Player, Player) && entry.owner !== Player.MemberNumber) return false;
+  if (!entry || !voidLockHasKey(group, Player, Player)) return false;
   const combination = await voidLockCreateCombination(type, value);
   entry.combination = combination;
   voidLockSaveStorage();
