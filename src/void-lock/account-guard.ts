@@ -1,8 +1,8 @@
 export interface VoidLockAccountGuard {
   key: string;
-  saved: string | null;
+  saved: unknown;
   markKey: string;
-  permanent: boolean;
+  permanent: boolean;\n  markValue?: unknown;
 }
 export interface VoidLockAccountGuardResult {
   saveEdited: boolean;
@@ -42,6 +42,6 @@ export function voidLockGuardAccountUpdate(
   const result = { saveEdited: false, markDropped: false };
   if (!isRecord(data)) return result;
   if (guard.saved !== null) result.saveEdited = keep(data, "ExtensionSettings", guard.key, guard.saved);
-  if (guard.permanent) result.markDropped = keep(data, "OnlineSharedSettings", guard.markKey, "permanent");
+  if (guard.permanent) result.markDropped = keep(data, "OnlineSharedSettings", guard.markKey, guard.markValue ?? true);
   return result;
 }
