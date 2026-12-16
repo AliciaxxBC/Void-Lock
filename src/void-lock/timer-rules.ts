@@ -4,7 +4,7 @@ export const VOID_LOCK_PENALTY_CHOICES: readonly number[] = [0, 15, 30, 60, 180,
 export const VOID_LOCK_PENALTY_MAX_MINUTES = 30 * 1440;
 export const VOID_LOCK_OFFLINE_GRACE_MS = 2 * 60_000;
 const MINUTE = 60_000;
-const PENALTY_INPUT = /^\\s*(\\d+(?:[.,]\\d+)?)\\s*(min|mn|m|h|hr|hrs|hours?|heures?|d|days?|j|jours?|分钟|分|小时|时|天|日)?\\s*$/i;
+const PENALTY_INPUT = /^\s*(\d+(?:[.,]\d+)?)\s*(min|mn|m|h|hr|hrs|hours?|heures?|d|days?|j|jours?|分钟|分|小时|时|天|日)?\s*$/i;
 
 export function voidLockIsPenaltyMinutes(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 &&
