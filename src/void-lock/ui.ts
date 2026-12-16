@@ -44,6 +44,11 @@ function toast(message: string): void {
   root.append(toastNode);
   setTimeout(() => { toastNode?.remove(); toastNode = null; }, 4000);
 }
+(globalThis as typeof globalThis & {
+  VoidLockOnNotice?: (notice: { title: string; body: string; kind: "info" | "success" | "warning" | "error" }) => void;
+}).VoidLockOnNotice = notice => {
+  toast(notice.title + " · " + notice.body);
+};
 function save(): void { voidLockSaveStorage(); renderPage(); }
 function heading(eyebrow: string, title: string, description: string): HTMLElement {
   const result = node("div", "vl-page");
