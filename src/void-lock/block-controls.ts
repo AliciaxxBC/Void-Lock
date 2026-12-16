@@ -1,7 +1,7 @@
 import type { VoidLockStorage } from "./types";
-import type { VoidLockRelationship } from "./roles";
 
 export type VoidLockBlockKind = "garble" | "deaf" | "bcx";
+type VoidLockBlockRelation = Partial<Record<"self" | "friend" | "whitelist" | "family" | "lover" | "owner", boolean>>;
 export type VoidLockBlockDecision = "allow" | "consent" | "deny";
 
 const field: Record<VoidLockBlockKind, "antiGarbleOff" | "antiDeafOff" | "bcxOff"> = {
@@ -20,7 +20,7 @@ const trustedMinimum: Record<VoidLockBlockKind, number> = {
 
 export function voidLockBlockDecision(
   kind: VoidLockBlockKind,
-  actor: VoidLockRelationship,
+  actor: VoidLockBlockRelation,
   wearerIsActor: boolean,
   minimumRole?: string
 ): VoidLockBlockDecision {
