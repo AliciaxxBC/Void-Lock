@@ -1,12 +1,6 @@
 import { voidLockRelationshipRank, type VoidLockRelationship } from "./roles";
 
-type CharacterLike = Character & {
-  MemberNumber?: number;
-  FriendList?: number[];
-  WhiteList?: number[];
-  Lovership?: { Lover?: number; [key: string]: unknown };
-  Ownership?: { MemberNumber?: number };
-};
+type CharacterLike = Character & { MemberNumber?: number };
 
 function hasMember(list: unknown, member: number): boolean {
   return Array.isArray(list) && list.some((entry) =>
@@ -18,9 +12,11 @@ export function voidLockRelationship(target: CharacterLike, actor: CharacterLike
   const self = typeof target.MemberNumber === "number" && target.MemberNumber === actor.MemberNumber;
   const member = actor.MemberNumber ?? -1;
   const targetOwner = target.Ownership?.MemberNumber;
-  const loverNumbers = Object.values(target.Lovership ?? {}).filter((value): value is number =>
-    typeof value === "number" && Number.isSafeInteger(value)
-  );
+  const relationships = (target.Lovership ?? []) as unknown as Array<Record<string, unknown>>;
+  const loverNumbers = relationships.flatMap((entry) => {
+    const member = entry.MemberNumber ?? entry.Lover ?? entry.MemberNumber1;
+    return typeof member === "number" && Number.isSafeInteger(member) ? [member] : [];
+  });
   return {
     self,
     friend: !self && hasMember(target.FriendList, member),
