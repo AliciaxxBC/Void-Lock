@@ -15,6 +15,9 @@ export function voidLockPublicSnapshot(storage: VoidLockStorage): Record<string,
     putMinimumRole: storage.putMinimumRole,
     locks,
     synced: structuredClone(storage.synced),
+    remoteEnabled: storage.remoteEnabled,
+    remoteMinimumRole: storage.remoteMinimumRole,
+    remoteMembers: [...storage.remoteMembers],
     log: voidLockSanitizeLog(storage.log),
     ...voidLockSanitizeStrict(settings)
   };
@@ -56,6 +59,9 @@ export function voidLockSanitizePublicSnapshot(raw: unknown): Partial<VoidLockSt
     putMinimumRole: ["public", "friend", "whitelist", "lover", "owner"].includes(String(input.putMinimumRole))
       ? input.putMinimumRole as VoidLockStorage["putMinimumRole"] : "public",
     locks,
+    remoteEnabled: input.remoteEnabled === true,
+    remoteMinimumRole: ["friend", "whitelist", "lover", "owner"].includes(String(input.remoteMinimumRole)) ? input.remoteMinimumRole as VoidLockStorage["remoteMinimumRole"] : "friend",
+    remoteMembers: Array.isArray(input.remoteMembers) ? input.remoteMembers.filter((value): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0).slice(0, 80) : [],
     log: voidLockSanitizeLog(input.log),
     ...strict
   };
