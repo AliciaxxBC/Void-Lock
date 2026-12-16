@@ -1,0 +1,161 @@
+import { VOID_LOCK_BASE_LOCKS, VOID_LOCK_IDENTITY } from "./config";
+import { voidLockAppendLog } from "./log";
+import { voidLockRelationship } from "./relations";
+import { voidLockCanUseBaseLock, voidLockGetSettings, voidLockHasKey, voidLockIsMarked, voidLockMark, voidLockRegisterItem, voidLockSaveItem, voidLockUnmark } from "./registry";
+import { voidLockSanitizeUpdate, type VoidLockUpdate } from "./updates";
+import { voidLockCreateCombination, voidLockVerifyCombination, VoidLockAttemptLimiter } from "./combination";
+import { voidLockState, voidLockSaveStorage } from "./storage";
+import type { VoidLockEntry, VoidLockStorage } from "./types";
+
+type Group = AssetGroupItemName;
+type CharacterLike = Character;
+
+const limiter = new VoidLockAttemptLimiter(voidLockState.attempts, Date.now, voidLockSaveStorage);
+
+function log(kind: Parameters<typeof voidLockAppendLog>[1]["kind"], group?: string, by?: number, detail?: string): void {
+  voidLockState.log = voidLockAppendLog(voidLockState.log, { kind, group, by, detail });
+  voidLockSaveStorage();
+}
+
+function notice(text: string): void {
+  const local = (globalThis as typeof globalThis & { ChatRoomSendLocal?: (text: string) => void }).ChatRoomSendLocal;
+  if (typeof local === "function") local(VOID_LOCK_IDENTITY.name + ": " + text);
+  else console.info("[" + VOID_LOCK_IDENTITY.name + "] " + text);
+}
+
+export function voidLockPlace(wearer: CharacterLike, group: Group, actor: CharacterLike = Player): boolean {
+  if (!voidLockCanPutOn(actor, wearer)) return false;
+  const item = InventoryGet(wearer, group);
+  if (!item || item.Property?.LockedBy || voidLockIsMarked(item)) return false;
+  const member = actor.MemberNumber;
+  if (typeof member !== "number") return false;
+
+  // Preserve the original appearance before the game writes its padlock fields.
+  const saved = voidLockSaveItem(item);
+  const targetStorage = (wearer.IsPlayer() ? voidLockState : (wearer as Character & { VoidLock?: VoidLockStorage }).VoidLock) as VoidLockStorage | undefined;
+  if (!targetStorage) return false;
+  targetStorage.enabled = true;
+  const baseLock = "ExclusivePadlock";
+  try {
+    InventoryLock(wearer, item, baseLock as AssetLockType, actor);
+    const locked = InventoryGet(wearer, group);
+    if (!locked?.Property?.LockedBy) return false;
+    locked.Property.VoidLock = true;
+    const entry: VoidLockEntry = {
+      item: saved,
+      owner: member,
+      placedAt: Date.now(),
+      baseLock
+    };
+    targetStorage.locks[group] = entry;
+    if (wearer.IsPlayer()) voidLockSaveStorage();
+    log("locked", group, member, saved.name);
+    notice("A void seal settles over " + saved.name + ".");
+    return true;
+  } catch (error) {
+    console.error("[" + VOID_LOCK_IDENTITY.name + "] Failed to place lock", error);
+    return false;
+  }
+}
+
+export function voidLockUnlock(wearer: CharacterLike, group: Group, actor: CharacterLike = Player, reason: "unlocked_key" | "unlocked_combination" | "unlocked_timer" = "unlocked_key"): boolean {
+  const entry = voidLockGetSettings(wearer, group);
+  if (!entry || !InventoryGet(wearer, group)) return false;
+  if (actor.MemberNumber !== entry.owner && !voidLockHasKey(group, actor, wearer)) return false;
+  if (wearer.IsPlayer() && voidLockState.strict) return false;
+  voidLockUnmark(InventoryGet(wearer, group));
+  InventoryUnlock(wearer, group);
+  const storage = wearer.IsPlayer() ? voidLockState : (wearer as Character & { VoidLock?: VoidLockStorage }).VoidLock;
+  if (storage) delete storage.locks[group];
+  if (wearer.IsPlayer()) voidLockSaveStorage();
+  log(reason, group, actor.MemberNumber, entry.item.name);
+  notice("The void seal releases " + entry.item.name + ".");
+  return true;
+}
+
+export async function voidLockSetCombination(group: Group, type: "pin" | "password", value: string): Promise<boolean> {
+  const entry = voidLockState.locks[group];
+  if (!entry || !voidLockHasKey(group, Player, Player) && entry.owner !== Player.MemberNumber) return false;
+  const combination = await voidLockCreateCombination(type, value);
+  entry.combination = combination;
+  voidLockSaveStorage();
+  return true;
+}
+
+export async function voidLockCheckCombination(group: Group, member: number, value: string): Promise<"ok" | "wrong" | "blocked" | "none"> {
+  const entry = voidLockState.locks[group];
+  if (!entry?.combination) return "none";
+  if (limiter.isBlocked(member)) return "blocked";
+  const valid = await voidLockVerifyCombination(entry.combination, value);
+  if (valid) {
+    limiter.recordSuccess(member);
+    return "ok";
+  }
+  limiter.recordFailure(member);
+  log("wrong_combination", group, member);
+  if (limiter.isBlocked(member)) log("combination_lockout", group, member, String(Math.ceil(limiter.blockedFor(member) / 60_000)) + "m");
+  return "wrong";
+}
+
+export async function voidLockApplyUpdate(
+  wearer: CharacterLike,
+  group: Group,
+  actor: CharacterLike,
+  update: VoidLockUpdate
+): Promise<boolean> {
+  const entry = voidLockGetSettings(wearer, group);
+  if (!entry || !voidLockHasKey(group, actor, wearer)) return false;
+  const relation = voidLockRelationship(wearer, actor);
+  const result = voidLockSanitizeUpdate(update, {
+    authorised: true,
+    strict: !!(wearer as Character & { VoidLock?: VoidLockStorage }).VoidLock?.strict,
+    current: { baseLock: entry.baseLock, minimumRole: entry.minimumRole, soleKey: entry.soleKey },
+    self: actor.MemberNumber === wearer.MemberNumber,
+    placer: actor.MemberNumber === entry.owner,
+    owner: relation.owner,
+    loverPair: relation.lover,
+    hasLovers: relation.lover,
+    owned: relation.owner,
+    canSetRole: (role) => voidLockRelationship(wearer, actor).self || voidLockCanSetVoidRole(wearer, actor, role),
+    soleKeyPermission: relation.owner || relation.lover ? "allowed" : "consent"
+  });
+  if (!result.valid || result.soleKeyConsent) return false;
+  const data = result.data;
+  if (data.baseLock && !voidLockCanUseBaseLock(actor, wearer, entry, data.baseLock)) return false;
+  const updated = { ...entry, ...data } as VoidLockEntry;
+  if (data.combinationToLock) {
+    if (data.combinationToLock.value === "") delete updated.combination;
+    else updated.combination = await voidLockCreateCombination(data.combinationToLock.type, data.combinationToLock.value);
+  }
+  delete (updated as VoidLockEntry & { combinationToLock?: unknown }).combinationToLock;
+  (wearer as Character & { VoidLock?: VoidLockStorage }).VoidLock!.locks[group] = updated;
+  if (wearer.IsPlayer()) voidLockSaveStorage();
+  log("config_changed", group, actor.MemberNumber);
+  return true;
+}
+
+function voidLockCanSetVoidRole(wearer: CharacterLike, actor: CharacterLike, role: NonNullable<VoidLockEntry["minimumRole"]>): boolean {
+  const relation = voidLockRelationship(wearer, actor);
+  if (actor.MemberNumber === wearer.MemberNumber) return true;
+  const rank = relation.owner ? 5 : relation.lover ? 4 : relation.family ? 3 : relation.whitelist ? 2 : relation.friend ? 1 : 0;
+  const needed = role === "owner" ? 5 : role === "lover" ? 4 : role === "family" ? 3 : role === "whitelist" ? 2 : role === "friend" ? 1 : 0;
+  return rank >= needed;
+}
+
+export function voidLockCanUnlockByCombination(wearer: CharacterLike, group: Group, member: number): boolean {
+  const entry = voidLockGetSettings(wearer, group);
+  return !!entry?.combination && !limiter.isBlocked(member);
+}
+
+export function voidLockBaseLocks(): readonly string[] {
+  return VOID_LOCK_BASE_LOCKS;
+}
+
+export function voidLockIsMarkedItem(item: Item): boolean {
+  return voidLockIsMarked(item);
+}
+
+export function voidLockRegisterNewlyLocked(group: Group, owner: number): void {
+  voidLockRegisterItem(Player, group, owner);
+  voidLockSaveStorage();
+}
