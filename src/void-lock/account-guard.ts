@@ -41,7 +41,7 @@ export function voidLockGuardAccountUpdate(
 ): VoidLockAccountGuardResult {
   const result = { saveEdited: false, markDropped: false };
   if (!isRecord(data)) return result;
-  if (guard.saved !== null) result.saveEdited = keep(data, "ExtensionSettings", guard.key, guard.saved);
+  if (guard.saved !== null && guard.saved !== undefined) result.saveEdited = keep(data, "ExtensionSettings", guard.key, guard.saved);
   if (guard.permanent) result.markDropped = keep(data, "OnlineSharedSettings", guard.markKey, guard.markValue ?? true);
   return result;
 }
