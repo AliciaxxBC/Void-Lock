@@ -47,7 +47,7 @@ export function voidLockPlace(wearer: CharacterLike, group: Group, actor: Charac
   targetStorage.enabled = true;
   const baseLock = "ExclusivePadlock";
   try {
-    InventoryLock(wearer, item, baseLock as AssetLockType, actor);
+    InventoryLock(wearer, item, VOID_LOCK_IDENTITY.assetName as AssetLockType, actor);
     const locked = InventoryGet(wearer, group);
     if (!locked?.Property?.LockedBy) return false;
     (locked.Property as NonNullable<Item["Property"]> & { VoidLock?: boolean }).VoidLock = true;
