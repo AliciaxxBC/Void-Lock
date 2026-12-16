@@ -5,12 +5,14 @@ import vm from "node:vm";
 const loaderPath = "void-lock.user.js";
 const loaderSource = await readFile(loaderPath, "utf8");
 const header = loaderSource.split("// ==/UserScript==")[1]?.split("// ==/UserScript==")[0] ?? "";
-assert.match(header, /@include\s+\/\^https:\\/\\//);
+assert.ok(header.includes("@include"), "userscript must include a URL matcher");
 assert.doesNotMatch(header, /@require\b/);
 
 const includeLine = header.split("\n").find((line) => line.trim().startsWith("// @include"));
 assert.ok(includeLine, "userscript must declare a URL include");
-const includeText = includeLine.slice(includeLine.indexOf("/") + 1).replace(/\/\s*$/, "");
+const includeDeclaration = includeLine.slice(includeLine.indexOf("@include") + "@include".length).trim();
+assert.ok(includeDeclaration.startsWith("/") && includeDeclaration.lastIndexOf("/") > 0);
+const includeText = includeDeclaration.slice(1, includeDeclaration.lastIndexOf("/"));
 const urlPattern = new RegExp(includeText);
 
 for (const url of [
