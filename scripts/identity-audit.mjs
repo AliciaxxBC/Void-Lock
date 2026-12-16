@@ -25,7 +25,7 @@ async function walk(dir) {
   for (const entry of entries) {
     if (["node_modules", "dist", ".git"].includes(entry.name)) continue;
     const full = join(root, dir, entry.name);
-    const path = relative(root, full).replaceAll("\\\\", "/");
+    const path = relative(root, full).replaceAll("\\", "/");
     if (entry.isDirectory()) {
       await walk(path);
       continue;
