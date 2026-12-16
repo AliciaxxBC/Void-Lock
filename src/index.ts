@@ -1,12 +1,12 @@
-import { VOID_LOCK_IDENTITY, VOID_LOCK_LIMITS, VOID_LOCK_VERSION } from "./config";
-import { voidLockRegisterAsset } from "./asset";
-import { voidLockRegisterCommands } from "./commands";
-import { voidLockStartEnforcement } from "./enforcement";
-import { voidLockLogger } from "./logging";
-import { voidLockRegisterMod } from "./mod";
-import { voidLockStartRoomSync, voidLockBroadcastSnapshot } from "./network";
-import { voidLockRegisterSettingsMenu } from "./ui";
-import { voidLockLoadStorage, voidLockSaveStorage, voidLockWriteStrictMarker } from "./storage";
+import { VOID_LOCK_IDENTITY, VOID_LOCK_LIMITS, VOID_LOCK_VERSION } from "./void-lock/config";
+import { voidLockRegisterAsset } from "./void-lock/asset";
+import { voidLockRegisterCommands } from "./void-lock/commands";
+import { voidLockStartEnforcement } from "./void-lock/enforcement";
+import { voidLockLogger } from "./void-lock/logging";
+import { voidLockRegisterMod } from "./void-lock/mod";
+import { voidLockStartRoomSync, voidLockBroadcastSnapshot } from "./void-lock/network";
+import { voidLockRegisterSettingsMenu } from "./void-lock/ui";
+import { voidLockLoadStorage, voidLockSaveStorage, voidLockWriteStrictMarker } from "./void-lock/storage";
 
 let bootstrapped = false;
 
