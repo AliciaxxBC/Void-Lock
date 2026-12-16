@@ -254,6 +254,7 @@ function pageStrict(): HTMLElement {
   }));
   panel.append(button("Make strict permanent", () => {
     if (!voidLockState.strict || voidLockState.strictPermanent) { toast("Enable strict mode first."); return; }
+    if (Player.Ownership?.MemberNumber !== Player.MemberNumber) { toast("Only the full owner can make strict mode permanent."); return; }
     if (!confirm("Permanent strict mode cannot be disabled through the mod. Continue?")) return;
     voidLockState.strictPermanent = true;
     voidLockWriteStrictMarker();
