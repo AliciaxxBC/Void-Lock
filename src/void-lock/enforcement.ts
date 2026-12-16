@@ -1,9 +1,11 @@
-import { VOID_LOCK_LIMITS, VOID_LOCK_BASE_LOCKS } from "./config";
+import { VOID_LOCK_LIMITS, VOID_LOCK_BASE_LOCKS, VOID_LOCK_IDENTITY } from "./config";
 import { voidLockHookOptional, VoidLockHookPriority } from "./mod";
 import { voidLockLogger } from "./logging";
 import { voidLockGetSettings, voidLockHasKey, voidLockIsMarked, voidLockMark, voidLockUnmark } from "./registry";
-import { voidLockState, voidLockSaveStorage } from "./storage";
+import { voidLockState, voidLockSaveStorage, voidLockStorageFor } from "./storage";
 import { voidLockAppendLog } from "./log";
+import { voidLockCanPutOn, voidLockMark as markRegistryItem, voidLockSaveItem } from "./registry";
+import { voidLockSendPacket } from "./messaging";
 import type { VoidLockEntry, VoidLockSavedItem } from "./types";
 
 type Group = AssetGroupItemName;
@@ -205,6 +207,42 @@ function releaseAuthorised(group: Group, target: Character): boolean {
   return true;
 }
 
+function installVoidLockAssetHook(): void {
+  voidLockHookOptional("InventoryLock", VoidLockHookPriority.ADD, (args, next) => {
+    const lockName = args[2];
+    if (lockName !== VOID_LOCK_IDENTITY.assetName) return next(args);
+    const target = args[0] as Character | undefined;
+    const item = args[1] as Item | undefined;
+    const actor = (args[3] as Character | undefined) ?? Player;
+    const group = item?.Asset?.Group?.Name as Group | undefined;
+    if (!target || !item || !group || !voidLockCanPutOn(actor, target)) return;
+    if (item.Property?.LockedBy || !target.MemberNumber || typeof actor.MemberNumber !== "number") return;
+    if (!target.IsPlayer()) {
+      voidLockSendPacket("request-lock", { group, target: target.MemberNumber }, target.MemberNumber);
+      return;
+    }
+    const saved = voidLockSaveItem(item);
+    const argsNext = [...args];
+    argsNext[2] = "ExclusivePadlock";
+    const result = next(argsNext);
+    const locked = InventoryGet(target, group);
+    if (!locked?.Property?.LockedBy) return result;
+    (locked.Property as NonNullable<Item["Property"]> & { VoidLock?: boolean }).VoidLock = true;
+    const storage = voidLockStorageFor(target);
+    if (storage) {
+      storage.enabled = true;
+      storage.locks[group] = {
+        item: saved,
+        owner: actor.MemberNumber,
+        placedAt: Date.now(),
+        baseLock: "ExclusivePadlock"
+      };
+      voidLockSaveStorage();
+    }
+    return result;
+  });
+}
+
 function installItemGuards(): void {
   voidLockHookOptional("InventoryUnlock", VoidLockHookPriority.TOP, (args, next) => {
     const target = args[0] as Character | undefined;
@@ -245,6 +283,7 @@ function installItemGuards(): void {
 export function voidLockStartEnforcement(): void {
   if (started) return;
   started = true;
+  installVoidLockAssetHook();
   installItemGuards();
   installSafewordProtection();
   watchdog = setInterval(() => {
