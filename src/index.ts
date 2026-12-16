@@ -144,6 +144,7 @@ function diagnose(): DiagnosticReport {
   const requiredHooks = [
     "InventoryLock",
     "InventoryUnlock",
+    "DialogInventoryAdd",
     "InventoryWear",
     "ItemPropertiesCompress",
     "ItemPropertiesDecompress",
@@ -151,7 +152,17 @@ function diagnose(): DiagnosticReport {
     "DialogCanInspectLock",
     "DialogGetLockIcon",
     "ElementButton.CreateForAsset",
-    "DrawImageResize"
+    "ElementButton._ParseIcons",
+    "DrawPreviewIcons",
+    "DrawImageResize",
+    "InventoryIsPermissionBlocked",
+    "InventoryTogglePermission",
+    "DialogMenuButtonBuild",
+    "DialogSetStatus",
+    "ServerSend",
+    "AssetBuildDescription",
+    "ChatRoomSync",
+    "ServerAccountBeep"
   ];
   const missing = requiredHooks.filter((name) => !hooks.installed.includes(name));
   const hasRemoveHook = hooks.installed.includes("InventoryRemoveItems") || hooks.installed.includes("InventoryRemove");

@@ -331,11 +331,15 @@ function installVoidLockAssetHook(): void {
       return;
     }
     const saved = voidLockSaveItem(item);
+    voidLockMark(item);
     const argsNext = [...args];
     argsNext[2] = "ExclusivePadlock";
     const result = next(argsNext);
     const locked = InventoryGet(target, group);
-    if (!locked?.Property?.LockedBy) return result;
+    if (!locked?.Property?.LockedBy) {
+      voidLockUnmark(item);
+      return result;
+    }
     (locked.Property as NonNullable<Item["Property"]> & { VoidLock?: boolean }).VoidLock = true;
     const storage = voidLockStorageFor(target);
     if (storage) {
@@ -368,6 +372,16 @@ function installLockDialogHooks(): void {
     if (!isVoidLockItem(item, target)) return next(args);
     const group = groupFrom(item);
     return group ? voidLockHasKey(group, Player, target!) : next(args);
+  });
+
+
+  voidLockHookOptional("DialogInventoryAdd", VoidLockHookPriority.ADD, (args, next) => {
+    const target = args[0] as Character | undefined;
+    const item = args[1] as Item | undefined;
+    const remoteState = target as (Character & { VoidLock?: unknown }) | undefined;
+    if (item?.Asset?.Name === VOID_LOCK_IDENTITY.assetName &&
+        target && !target.IsPlayer() && !remoteState?.VoidLock) return;
+    return next(args);
   });
 
   voidLockHookOptional("DialogCanInspectLock", VoidLockHookPriority.ADD, (args, next) => {
