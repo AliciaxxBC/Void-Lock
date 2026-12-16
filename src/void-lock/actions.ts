@@ -2,6 +2,7 @@ import { VOID_LOCK_BASE_LOCKS, VOID_LOCK_IDENTITY } from "./config";
 import { voidLockAppendLog } from "./log";
 import { voidLockRelationship } from "./relations";
 import { voidLockCanPutOn, voidLockCanUseBaseLock, voidLockGetSettings, voidLockHasKey, voidLockIsMarked, voidLockMark, voidLockRegisterItem, voidLockSaveItem, voidLockUnmark } from "./registry";
+import { voidLockSetBaseLockInternal } from "./enforcement";
 import { voidLockSanitizeUpdate, type VoidLockUpdate, type VoidLockUpdateContext } from "./updates";
 import { voidLockCreateCombination, voidLockVerifyCombination, VoidLockAttemptLimiter } from "./combination";
 import { voidLockPenalizedTime } from "./timers";
@@ -129,8 +130,8 @@ export async function voidLockApplyUpdate(
     placer: actor.MemberNumber === entry.owner || actor.MemberNumber === wearer.MemberNumber,
     owner: relation.owner,
     loverPair: relation.lover,
-    hasLovers: relation.lover,
-    owned: relation.owner,
+    hasLovers: Array.isArray((wearer as Character & { Lovership?: unknown[] }).Lovership) && ((wearer as Character & { Lovership?: unknown[] }).Lovership?.length ?? 0) > 0,
+    owned: !!(wearer as Character & { Ownership?: { MemberNumber?: number } }).Ownership?.MemberNumber,
     canSetRole: (role) => voidLockRelationship(wearer, actor).self || voidLockCanSetVoidRole(wearer, actor, role),
     soleKeyPermission: actor.MemberNumber === wearer.MemberNumber || relation.owner || relation.lover ? "allowed" as const : "consent" as const
   };
@@ -143,8 +144,13 @@ export async function voidLockApplyUpdate(
   }
   if (!result.valid) return false;
   const data = result.data;
-  if (data.baseLock && !voidLockCanUseBaseLock(actor, wearer, entry, data.baseLock)) return false;
+
+  if (data.baseLock && data.baseLock !== (entry.baseLock ?? "ExclusivePadlock")) {
+    if (!voidLockCanUseBaseLock(actor, wearer, entry, data.baseLock)) return false;
+    if (!voidLockSetBaseLockInternal(wearer, group, data.baseLock, actor)) return false;
+  }
   const updated = { ...entry, ...data } as VoidLockEntry;
+  if (data.unlockTime === null) delete updated.unlockTime;
   if (data.combinationToLock) {
     if (data.combinationToLock.value === "") delete updated.combination;
     else updated.combination = await voidLockCreateCombination(data.combinationToLock.type, data.combinationToLock.value);
