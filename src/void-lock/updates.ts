@@ -48,7 +48,7 @@ export function voidLockSanitizeMembers(values: unknown): number[] {
   const result: number[] = [];
   const seen = new Set<number>();
   for (const value of values) {
-    const n = typeof value === "number" ? value : /^\\d+$/.test(String(value)) ? Number(value) : NaN;
+    const n = typeof value === "number" ? value : /^\d+$/.test(String(value)) ? Number(value) : NaN;
     if (Number.isSafeInteger(n) && n >= 0 && !seen.has(n)) { seen.add(n); result.push(n); }
     if (result.length >= VOID_LOCK_LIMITS.membersMax) break;
   }
