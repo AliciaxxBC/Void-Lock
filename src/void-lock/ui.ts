@@ -294,7 +294,7 @@ function pageWardrobe(): HTMLElement {
     const remote = (target as Character & { VoidLock?: { remoteEnabled?: boolean } }).VoidLock;
     panel.append(node("p", "vl-muted", remote?.remoteEnabled ? "This wearer has enabled remote wardrobe access." : "This wearer has not advertised remote wardrobe permission."));
     panel.append(button("Open appearance", () => {
-      if (!remote?.remoteEnabled || !voidLockState.remoteEnabled) { toast("Remote wardrobe permission is not enabled on both clients."); return; }
+      if (!remote?.remoteEnabled) { toast("The wearer has not enabled remote wardrobe permission."); return; }
       void CommonSetScreen("Character", "Appearance" as ModuleScreens["Character"]);
     }, "primary"));
   }
