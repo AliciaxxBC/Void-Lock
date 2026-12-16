@@ -8,6 +8,7 @@ import { voidLockCanPutOn, voidLockSaveItem } from "./registry";
 import { voidLockSendPacket } from "./messaging";
 import { voidLockGuardAccountUpdate } from "./account-guard";
 import { voidLockFilterSpeechOriginal } from "./anti-deaf";
+import { voidLockDeserializeMarker, voidLockSerializeMarker } from "./marker";
 import { voidLockBlockedCommand, VOID_LOCK_STRICT_BLOCKED_COMMANDS } from "./command-rules";
 import type { VoidLockEntry, VoidLockSavedItem } from "./types";
 
@@ -283,6 +284,30 @@ function releaseAuthorised(group: Group, target: Character): boolean {
   return true;
 }
 
+function installMarkerSerialization(): void {
+  voidLockHookOptional("ItemPropertiesCompress", VoidLockHookPriority.ADD, (args, next) => {
+    const item = args[0] as Item | undefined;
+    const compressed = next(args);
+    return voidLockSerializeMarker(compressed, !!item && voidLockIsMarked(item));
+  });
+  voidLockHookOptional("ItemPropertiesDecompress", VoidLockHookPriority.ADD, (args, next) => {
+    const decompressed = next(args);
+    return voidLockDeserializeMarker(args[0], decompressed);
+  });
+}
+
+function installPostSyncRelock(): void {
+  for (const hookName of ["ChatRoomSync", "ChatRoomCharacterItemUpdate", "ServerAppearanceLoadFromBundle"]) {
+    voidLockHookOptional(hookName, VoidLockHookPriority.OBSERVE, (args, next) => {
+      const result = next(args);
+      if (Player && Player.IsPlayer() && Object.keys(voidLockState.locks).length > 0) {
+        voidLockEnforcePlayer();
+      }
+      return result;
+    });
+  }
+}
+
 function installVoidLockAssetHook(): void {
   voidLockHookOptional("InventoryLock", VoidLockHookPriority.ADD, (args, next) => {
     const lockName = args[2];
@@ -359,6 +384,8 @@ function installItemGuards(): void {
 export function voidLockStartEnforcement(): void {
   if (started) return;
   started = true;
+  installMarkerSerialization();
+  installPostSyncRelock();
   installVoidLockAssetHook();
   installItemGuards();
   installAccountUpdateGuard();
