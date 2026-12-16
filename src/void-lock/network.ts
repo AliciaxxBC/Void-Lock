@@ -81,7 +81,7 @@ export function voidLockRegisterPackets(): void {
       respond(sender.MemberNumber!, "vl-unlock-result", { group: data.group, ok: false, reason: "permission" });
       return;
     }
-    const ok = voidLockUnlock(Player, data.group, sender, result);
+    const ok = voidLockUnlock(Player, data.group, sender, result, result === "unlocked_combination");
     respond(sender.MemberNumber!, "vl-unlock-result", { group: data.group, ok, reason: ok ? "unlocked" : "blocked" });
     if (ok) voidLockBroadcastSnapshot();
   });
