@@ -38,13 +38,18 @@ function resolveSdk(value: unknown): GlobalApi {
 
 let sdk: GlobalApi | null = null;
 let api: ModApi | null = null;
-const installedHooks = new Set<string>();
+const installedHookKeys = new Set<string>();
+const installedHookNames = new Set<string>();
 const failedHooks = new Map<string, string>();
 const missingHooks = new Set<string>();
 
 function getSdk(): GlobalApi {
   if (!sdk) sdk = resolveSdk(bcModSdkImport);
   return sdk;
+}
+
+function hookKey(name: string, callback: HookCallback): string {
+  return name + "::" + Function.prototype.toString.call(callback);
 }
 
 export const VoidLockHookPriority = Object.freeze({
@@ -71,8 +76,9 @@ export function voidLockRegisterMod(): boolean {
 export function voidLockHook(name: string, priority: number, callback: HookCallback): () => void {
   if (!api) throw new Error("Void Lock has not registered with the Mod SDK");
   const unregister = api.hookFunction(name, priority, callback);
-  installedHooks.add(name);
-  failedHooks.delete(name);
+  installedHookKeys.add(hookKey(name, callback));
+  installedHookNames.add(name);
+  failedHooks.delete(hookKey(name, callback));
   missingHooks.delete(name);
   return unregister;
 }
@@ -82,7 +88,9 @@ export function voidLockHookOptional(
   priority: number,
   callback: (args: unknown[], next: (args?: unknown[]) => unknown) => unknown
 ): boolean {
-  if (installedHooks.has(name)) return true;
+  const typedCallback = callback as HookCallback;
+  const key = hookKey(name, typedCallback);
+  if (installedHookKeys.has(key)) return true;
   const segments = name.split(".");
   let target: unknown = globalThis;
   for (const segment of segments) {
@@ -97,11 +105,11 @@ export function voidLockHookOptional(
     return false;
   }
   try {
-    voidLockHook(name, priority, callback);
+    voidLockHook(name, priority, typedCallback);
     return true;
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    failedHooks.set(name, detail);
+    failedHooks.set(key, name + ": " + detail);
     voidLockLogger.warn("Hook could not be installed: " + name + ".", error);
     return false;
   }
@@ -109,9 +117,9 @@ export function voidLockHookOptional(
 
 export function voidLockHookStatus(): { installed: string[]; missing: string[]; failed: string[] } {
   return {
-    installed: [...installedHooks].sort(),
+    installed: [...installedHookNames].sort(),
     missing: [...missingHooks].sort(),
-    failed: [...failedHooks.entries()].map(([name, error]) => name + ": " + error).sort()
+    failed: [...failedHooks.values()].sort()
   };
 }
 
