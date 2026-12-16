@@ -1,5 +1,5 @@
 import { VOID_LOCK_BASE_LOCKS, VOID_LOCK_LIMITS } from "./config";
-import type { VoidLockEntry, VoidLockProfile, VoidLockSavedItem, VoidLockSyncConfig, VoidLockCombinationType, VoidLockRole } from "./types";
+import type { VoidLockEntry, VoidLockProfile, VoidLockSavedItem, VoidLockSyncConfig, VoidLockCombinationType, VoidLockRole, VoidLockStorage } from "./types";
 import { voidLockSanitizeProfile } from "./profiles";
 
 const ROLES = ["public", "friend", "whitelist", "family", "lover", "owner"] as const;
@@ -113,7 +113,33 @@ export function voidLockSanitizeProfiles(raw: unknown): VoidLockProfile[] {
   if (!Array.isArray(raw)) return [];
   return raw.slice(0, VOID_LOCK_LIMITS.profileMax).flatMap((value) => {
     const profile = voidLockSanitizeProfile(value);
-    return profile ? [profile] : [];
+    return profile ? [profileexport function voidLockSanitizeBlockControls(raw: unknown): Partial<Pick<
+  VoidLockStorage,
+  "antiGarbleOff" | "antiDeafOff" | "bcxOff" | "antiGarbleRole" | "antiDeafRole" | "bcxRole" | "blockedBy"
+>> {
+  if (!record(raw)) return {};
+  const output: Record<string, unknown> = {};
+  for (const key of ["antiGarbleOff", "antiDeafOff", "bcxOff"] as const) {
+    if (typeof raw[key] === "boolean") output[key] = raw[key];
+  }
+  for (const key of ["antiGarbleRole", "antiDeafRole", "bcxRole"] as const) {
+    if (typeof raw[key] === "string" && ROLES.includes(raw[key] as typeof ROLES[number])) output[key] = raw[key];
+  }
+  if (record(raw.blockedBy)) {
+    const blockedBy: Record<string, { member: number; name?: string }> = {};
+    for (const key of ["garble", "deaf", "bcx"] as const) {
+      const item = raw.blockedBy[key];
+      if (!record(item) || !safeInteger(item.member)) continue;
+      blockedBy[key] = { member: item.member };
+      if (typeof item.name === "string") blockedBy[key]!.name = item.name.slice(0, 50);
+    }
+    output.blockedBy = blockedBy;
+  }
+  return output as Partial<Pick<VoidLockStorage,
+    "antiGarbleOff" | "antiDeafOff" | "bcxOff" | "antiGarbleRole" | "antiDeafRole" | "bcxRole" | "blockedBy">>;
+}
+
+] : [];
   });
 }
 
