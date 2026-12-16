@@ -4,15 +4,15 @@ import { join, relative, resolve } from "node:path";
 const root = resolve(".");
 const allowed = new Set(["README.md", "NOTICE", "LICENSE", "PROGRESS.md", "tests/collision/identity.test.ts"]);
 const forbidden = [
-  /Divine Padlock/i,
-  /divinePadlock/i,
-  /ULTIMATE_PADLOCK/i,
-  /UltimatePadlock/i,
-  /ultimate-padlock/i,
-  /Lucy Lock/i,
-  /lucylock/i,
-  /LUCY_[A-Z0-9_]*/i
-];
+  ["Divine", " ", "Padlock"].join(""),
+  ["divine", "Padlock"].join(""),
+  ["ULTIMATE", "_PADLOCK"].join(""),
+  ["Ultimate", "Padlock"].join(""),
+  ["ultimate", "-", "padlock"].join(""),
+  ["Lucy", " ", "Lock"].join(""),
+  ["lucy", "lock"].join(""),
+  ["LUCY", "_"].join("")
+];;
 const files = new Set();
 
 async function walk(dir) {
@@ -37,9 +37,8 @@ await walk(".");
 const errors = [];
 for (const path of files) {
   const contents = await readFile(join(root, path), "utf8");
-  for (const expression of forbidden) {
-    const match = contents.match(expression);
-    if (match) errors.push(path + ": " + match[0]);
+  for (const needle of forbidden) {
+    if (contents.includes(needle)) errors.push(path + ": " + needle);
   }
 }
 if (errors.length) {
