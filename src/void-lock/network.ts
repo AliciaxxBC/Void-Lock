@@ -6,7 +6,7 @@ import { voidLockApplyPublicStorage, voidLockPublicStorage, voidLockSaveStorage,
 import { voidLockLogger } from "./logging";
 import { voidLockRelationship } from "./relations";
 import { voidLockAppendLog } from "./log";
-import { voidLockBlockDecision, voidLockSetBlockControl, type VoidLockBlockKind } from "./block-controls";
+import { voidLockBlockDecision, voidLockGetBlockMinimumRole, voidLockSetBlockControl, type VoidLockBlockKind } from "./block-controls";
 import type { VoidLockUpdate } from "./updates";
 
 type Group = AssetGroupItemName;
@@ -163,7 +163,7 @@ export function voidLockRegisterPackets(): void {
       typeof data.disabled !== "boolean") return;
     const kind = data.kind as VoidLockBlockKind;
     const relation = voidLockRelationship(Player, sender);
-    const decision = voidLockBlockDecision(kind, relation, sender.MemberNumber === Player.MemberNumber);
+    const decision = voidLockBlockDecision(kind, relation, sender.MemberNumber === Player.MemberNumber, voidLockGetBlockMinimumRole(voidLockState, kind));
     if (decision === "deny") {
       respond(sender.MemberNumber!, "vl-block-result", { ok: false, kind, reason: "permission" });
       return;
