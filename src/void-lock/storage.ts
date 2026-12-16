@@ -121,7 +121,7 @@ export function voidLockPublicStorage(): Record<string, unknown> {
     remoteMinimumRole: voidLockState.remoteMinimumRole,
     remoteMembers: [...voidLockState.remoteMembers],
     log: voidLockSanitizeLog(voidLockState.log),
-    ...voidLockSanitizeStrict(voidLockState)
+    ...voidLockSanitizeStrict(voidLockState as unknown as Record<string, unknown>)
   };
 }
 
