@@ -1,4 +1,4 @@
-import type { VoidLockEntry, VoidLockSyncConfig } from "./types";
+import type { VoidLockEntry, VoidLockSyncConfig, VoidLockUpdate } from "./types";
 
 export function voidLockAssignSync(
   locks: Record<string, VoidLockEntry>,
@@ -31,20 +31,22 @@ export function voidLockMaterializeSync(configs: readonly VoidLockSyncConfig[], 
 }
 
 
-export function voidLockSyncPatchFromUpdate(update: Partial<VoidLockUpdate>): Partial<VoidLockEntry> {
+export type VoidLockSyncPatch = Omit<Partial<VoidLockEntry>, "unlockTime"> & { unlockTime?: number | null };
+
+export function voidLockSyncPatchFromUpdate(update: Partial<VoidLockUpdate>): VoidLockSyncPatch {
   const keys = [
     "baseLock", "minimumRole", "memberNumbers", "unlockTime", "onlineTimer",
     "hideTimer", "removeOnTimer", "soleKey", "lockOutfit", "preventCheatCommands",
     "penaltyMinutes"
   ] as const;
-  const patch: Partial<VoidLockEntry> = {};
+  const patch: VoidLockSyncPatch = {};
   for (const key of keys) {
     if (Object.prototype.hasOwnProperty.call(update, key)) {
       const value = update[key];
       if (key === "memberNumbers" && Array.isArray(value)) {
         patch.memberNumbers = [...value];
       } else {
-        (patch as Record<string, unknown>)[key] = value;
+        (patch as unknown as Record<string, unknown>)[key] = value;
       }
     }
   }
