@@ -122,14 +122,15 @@ export function voidLockSanitizeProfiles(raw: unknown): VoidLockProfile[] {
   for (const key of ["antiGarbleOff", "antiDeafOff", "bcxOff"] as const) {
     if (typeof raw[key] === "boolean") output[key] = raw[key];
   }
+  const allowedRoles = ["public", "friend", "whitelist", "family", "lover", "owner"] as const;
   for (const key of ["antiGarbleRole", "antiDeafRole", "bcxRole"] as const) {
-    if (typeof raw[key] === "string" && ROLES.includes(raw[key] as typeof ROLES[number])) output[key] = raw[key];
+    if (typeof raw[key] === "string" && allowedRoles.includes(raw[key] as typeof allowedRoles[number])) output[key] = raw[key];
   }
   if (record(raw.blockedBy)) {
     const blockedBy: Record<string, { member: number; name?: string }> = {};
     for (const key of ["garble", "deaf", "bcx"] as const) {
       const item = raw.blockedBy[key];
-      if (!record(item) || !safeInteger(item.member)) continue;
+      if (!record(item) || typeof item.member !== "number" || !Number.isSafeInteger(item.member) || item.member < 0) continue;
       blockedBy[key] = { member: item.member };
       if (typeof item.name === "string") blockedBy[key]!.name = item.name.slice(0, 50);
     }
