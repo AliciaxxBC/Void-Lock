@@ -16,7 +16,7 @@ export function voidLockPublicSnapshot(storage: VoidLockStorage): Record<string,
     remoteMinimumRole: storage.remoteMinimumRole,
     remoteMembers: [...storage.remoteMembers],
     log: voidLockSanitizeLog(storage.log),
-    ...voidLockSanitizeStrict(settings)
+    ...voidLockSanitizeStrict(settings as unknown as Record<string, unknown>)
   };
 }
 
