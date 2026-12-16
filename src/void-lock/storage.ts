@@ -2,6 +2,7 @@ import { VOID_LOCK_IDENTITY, VOID_LOCK_VERSION } from "./config";
 import { voidLockSanitizeAttempts } from "./combination";
 import { voidLockSanitizeLog } from "./log";
 import { voidLockSanitizeStrict } from "./strict";
+import { voidLockSanitizeLocks, voidLockSanitizeProfiles, voidLockSanitizeSynced } from "./sanitize";
 import { createVoidLockStorage, type VoidLockStorage } from "./types";
 import { voidLockSanitizePublicSnapshot } from "./snapshot";
 
@@ -49,9 +50,9 @@ export function voidLockLoadStorage(): VoidLockStorage {
     next.enabled = source.enabled === true;
     next.putMinimumRole = ["public", "friend", "whitelist", "lover", "owner"].includes(String(source.putMinimumRole))
       ? source.putMinimumRole as VoidLockStorage["putMinimumRole"] : "public";
-    next.locks = isRecord(source.locks) ? source.locks as VoidLockStorage["locks"] : {};
-    next.synced = Array.isArray(source.synced) ? source.synced as VoidLockStorage["synced"] : [];
-    next.profiles = Array.isArray(source.profiles) ? source.profiles as VoidLockStorage["profiles"] : [];
+    next.locks = voidLockSanitizeLocks(source.locks, { allowCombination: true });
+    next.synced = voidLockSanitizeSynced(source.synced);
+    next.profiles = voidLockSanitizeProfiles(source.profiles);
     next.log = voidLockSanitizeLog(source.log);
     next.attempts = voidLockSanitizeAttempts(source.attempts);
     next.ledger = isRecord(source.ledger) ? source.ledger as VoidLockStorage["ledger"] : {};
