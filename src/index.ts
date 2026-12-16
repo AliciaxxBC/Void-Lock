@@ -245,9 +245,8 @@ async function setupPlayerSession(player: LoginPlayer): Promise<void> {
     }, VOID_LOCK_LIMITS.keyholderHeartbeatMs);
   }
 
-  const coreReady = setup.storage && setup.clock && setup.settings && setup.asset && setup.inventory &&
-    setup.commands && setup.network && setup.enforcement && setup.marker && setup.save;
-  if (coreReady) showLoadedNotice(player);
+  // The visible diagnostic cue must not be hidden by an unrelated inventory or hook failure.
+  if (setup.settings) showLoadedNotice(player);
 }
 
 async function lifecycle(): Promise<never> {
