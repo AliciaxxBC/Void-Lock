@@ -21,11 +21,13 @@ const trustedMinimum: Record<VoidLockBlockKind, number> = {
 export function voidLockBlockDecision(
   kind: VoidLockBlockKind,
   actor: VoidLockRelationship,
-  wearerIsActor: boolean
+  wearerIsActor: boolean,
+  minimumRole?: string
 ): VoidLockBlockDecision {
   if (wearerIsActor) return "allow";
   const rank = actor.owner ? 5 : actor.lover ? 4 : actor.family ? 3 : actor.whitelist ? 2 : actor.friend ? 1 : 0;
-  if (rank >= trustedMinimum[kind]) return "allow";
+  const required = minimumRole ? ({ public: 0, friend: 1, whitelist: 2, family: 3, lover: 4, owner: 5 } as Record<string, number>)[minimumRole] : trustedMinimum[kind];
+  if (required !== undefined && rank >= required) return "allow";
   if (rank > 0) return "consent";
   return "deny";
 }
@@ -48,7 +50,7 @@ export function voidLockSetBlockControl(
 }
 
 export function voidLockGetBlockMinimumRole(storage: VoidLockStorage, kind: VoidLockBlockKind): string {
-  return storage[roleField[kind]] ?? "public";
+  return storage[roleField[kind]] ?? (kind === "bcx" ? "owner" : "lover");
 }
 
 export function voidLockBlockSummary(storage: VoidLockStorage): Record<VoidLockBlockKind, { disabled: boolean; member?: number; name?: string }> {
