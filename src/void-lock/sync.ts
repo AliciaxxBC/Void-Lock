@@ -29,3 +29,24 @@ export function voidLockMaterializeSync(configs: readonly VoidLockSyncConfig[], 
   const { groups: _groups, ...settings } = config;
   return { ...settings, item: entry.item, owner: entry.owner, placedAt: entry.placedAt };
 }
+
+
+export function voidLockSyncPatchFromUpdate(update: Partial<VoidLockUpdate>): Partial<VoidLockEntry> {
+  const keys = [
+    "baseLock", "minimumRole", "memberNumbers", "unlockTime", "onlineTimer",
+    "hideTimer", "removeOnTimer", "soleKey", "lockOutfit", "preventCheatCommands",
+    "penaltyMinutes"
+  ] as const;
+  const patch: Partial<VoidLockEntry> = {};
+  for (const key of keys) {
+    if (Object.prototype.hasOwnProperty.call(update, key)) {
+      const value = update[key];
+      if (key === "memberNumbers" && Array.isArray(value)) {
+        patch.memberNumbers = [...value];
+      } else {
+        (patch as Record<string, unknown>)[key] = value;
+      }
+    }
+  }
+  return patch;
+}
