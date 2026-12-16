@@ -1,4 +1,5 @@
-import type { VoidLockRemoteRole } from "./types";
+import type { VoidLockRole } from "./types";
+export type VoidLockRemoteRole = Exclude<VoidLockRole, "family">;
 
 export interface VoidLockRemoteLockState {
   enabled?: boolean;
