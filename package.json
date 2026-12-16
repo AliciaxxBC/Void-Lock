@@ -9,10 +9,10 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tests/tsconfig.json",
     "test": "vitest run",
     "build": "node ./scripts/build.mjs",
-    "audit": "node ./scripts/identity-audit.mjs",
     "smoke": "node ./scripts/smoke.mjs",
-    "check": "pnpm typecheck && pnpm test && pnpm audit && pnpm mock && pnpm build && pnpm smoke",
-    "mock": "node ./scripts/mock-loader.mjs"
+    "check": "pnpm run typecheck && pnpm run test && pnpm run identity-audit && pnpm run mock && pnpm run build && pnpm run smoke",
+    "mock": "node ./scripts/mock-loader.mjs",
+    "identity-audit": "node ./scripts/identity-audit.mjs"
   },
   "dependencies": {
     "bondage-club-mod-sdk": "^1.2.0"
