@@ -1,7 +1,7 @@
 import { voidLockSanitizeStrict } from "./strict";
 import { voidLockSanitizeLog } from "./log";
 import type { VoidLockStorage } from "./types";
-import { voidLockSanitizePublicLocks, voidLockSanitizeSynced } from "./sanitize";
+import { voidLockSanitizeBlockControls, voidLockSanitizePublicLocks, voidLockSanitizeSynced } from "./sanitize";
 
 export function voidLockPublicSnapshot(storage: VoidLockStorage): Record<string, unknown> {
   const locks = voidLockSanitizePublicLocks(storage.locks);
@@ -34,6 +34,7 @@ export function voidLockSanitizePublicSnapshot(raw: unknown): Partial<VoidLockSt
     remoteEnabled: input.remoteEnabled === true,
     remoteMinimumRole: ["friend", "whitelist", "lover", "owner"].includes(String(input.remoteMinimumRole)) ? input.remoteMinimumRole as VoidLockStorage["remoteMinimumRole"] : "friend",
     remoteMembers: Array.isArray(input.remoteMembers) ? input.remoteMembers.filter((value): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0).slice(0, 80) : [],
+    ...voidLockSanitizeBlockControls(input),
     log: voidLockSanitizeLog(input.log),
     ...strict
   };
