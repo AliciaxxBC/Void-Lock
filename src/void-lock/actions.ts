@@ -167,7 +167,7 @@ export async function voidLockApplyUpdate(
         if (syncPatch.baseLock && syncPatch.baseLock !== prior.baseLock) {
           if (!voidLockSetBaseLockInternal(wearer, syncedGroup as Group, syncPatch.baseLock, actor)) continue;
         }
-        const nextEntry = { ...prior, ...syncPatch };
+        const nextEntry = { ...prior, ...syncPatch } as VoidLockEntry;
         if (syncPatch.unlockTime === null) delete nextEntry.unlockTime;
         storage.locks[syncedGroup] = nextEntry;
         const syncedItem = InventoryGet(wearer, syncedGroup as Group);
