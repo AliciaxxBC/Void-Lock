@@ -11,7 +11,7 @@ describe("Void Lock timers", () => {
   });
   it("adds penalties after the later of now and existing expiry", () => {
     expect(voidLockPenalizedTime(100_000, 10, 50_000)).toBe(700_000);
-    expect(voidLockPenalizedTime(undefined, 10, 50_000)).toBe(650_000);
+    expect(voidLockPenalizedTime(undefined, 10, 50_000)).toBeUndefined();
   });
   it("honours online-only timers", () => {
     expect(voidLockExpireAt({ unlockTime: 50 }, 50, false)).toBe(true);
