@@ -117,7 +117,7 @@ export async function voidLockApplyUpdate(
   update: VoidLockUpdate
 ): Promise<boolean> {
   const entry = voidLockGetSettings(wearer, group);
-  if (!entry || !voidLockHasKey(group, actor, wearer)) return false;
+  if (!entry || (actor.MemberNumber !== wearer.MemberNumber && !voidLockHasKey(group, actor, wearer))) return false;
   const relation = voidLockRelationship(wearer, actor);
   const storage = voidLockStorageFor(wearer) as VoidLockStorage | null;
   if (!storage) return false;
@@ -132,7 +132,7 @@ export async function voidLockApplyUpdate(
     hasLovers: relation.lover,
     owned: relation.owner,
     canSetRole: (role) => voidLockRelationship(wearer, actor).self || voidLockCanSetVoidRole(wearer, actor, role),
-    soleKeyPermission: relation.owner || relation.lover ? "allowed" as const : "consent" as const
+    soleKeyPermission: actor.MemberNumber === wearer.MemberNumber || relation.owner || relation.lover ? "allowed" as const : "consent" as const
   };
   let result = voidLockSanitizeUpdate(update, context);
   if (!result.valid) return false;
