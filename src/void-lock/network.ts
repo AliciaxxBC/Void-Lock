@@ -39,6 +39,10 @@ export function voidLockSendUpdateRequest(wearer: Character, group: Group, updat
   if (typeof wearer.MemberNumber !== "number") return;
   voidLockSendPacket("request-update", { group, target: wearer.MemberNumber, update }, wearer.MemberNumber);
 }
+export function voidLockSendStrictRequest(wearer: Character, action: "enable" | "disable" | "lock" | "unlock"): void {
+  if (typeof wearer.MemberNumber !== "number") return;
+  voidLockSendPacket("request-strict", { target: wearer.MemberNumber, action }, wearer.MemberNumber);
+}
 
 function respond(member: number, name: string, data: Record<string, unknown>): void {
   voidLockSendPacket(name, data, member);
@@ -89,20 +93,40 @@ export function voidLockRegisterPackets(): void {
     if (ok) voidLockBroadcastSnapshot();
   });
 
-  voidLockOnPacket<{ group?: unknown; target?: unknown; action?: unknown }>("vl-request-strict", (data, sender) => {
-    if (data.target !== Player.MemberNumber || (data.action !== "enable" && data.action !== "disable")) return;
-    const authorized = data.action === "enable"
-      ? voidLockState.allowStrictLock === true && voidLockHasAnyKey(sender)
-      : voidLockState.strictPermanent !== true && sender.MemberNumber === Player.MemberNumber;
-    if (!authorized) {
-      respond(sender.MemberNumber!, "vl-strict-result", { ok: false });
+  voidLockOnPacket<{ target?: unknown; action?: unknown }>("vl-request-strict", (data, sender) => {
+    if (data.target !== Player.MemberNumber ||
+      !["enable", "disable", "lock", "unlock"].includes(String(data.action))) return;
+    const action = data.action as "enable" | "disable" | "lock" | "unlock";
+    const keyholder = voidLockHasAnyKey(sender);
+    let allowed = false;
+    if (action === "enable") allowed = keyholder && voidLockState.allowStrictLock === true && !voidLockState.strict;
+    if (action === "lock") allowed = keyholder && voidLockState.allowStrictLock === true &&
+      voidLockState.strict === true && !voidLockState.strictPermanent && voidLockState.strictLockedBy === undefined;
+    if (action === "unlock") allowed = keyholder && voidLockState.strictLockedBy === sender.MemberNumber &&
+      !voidLockState.strictPermanent;
+    if (action === "disable") allowed = sender.Ownership?.MemberNumber === Player.MemberNumber &&
+      !voidLockState.strictPermanent;
+    if (!allowed) {
+      respond(sender.MemberNumber!, "vl-strict-result", { ok: false, action });
       return;
     }
-    if (data.action === "enable") {
+    const accepted = confirm(CharacterNickname(sender) + " requests to " + action +
+      " strict mode on your character. Accept this change?");
+    if (!accepted) {
+      respond(sender.MemberNumber!, "vl-strict-result", { ok: false, action, reason: "refused" });
+      return;
+    }
+    if (action === "enable") {
       voidLockState.strict = true;
       voidLockState.strictSince = Date.now();
       voidLockState.strictBy = sender.MemberNumber;
       voidLockState.strictByName = CharacterNickname(sender);
+    } else if (action === "lock") {
+      voidLockState.strictLockedBy = sender.MemberNumber;
+      voidLockState.strictLockedByName = CharacterNickname(sender);
+    } else if (action === "unlock") {
+      delete voidLockState.strictLockedBy;
+      delete voidLockState.strictLockedByName;
     } else {
       delete voidLockState.strict;
       delete voidLockState.strictSince;
@@ -112,9 +136,13 @@ export function voidLockRegisterPackets(): void {
       delete voidLockState.strictLockedByName;
     }
     voidLockState.enabled = true;
-    voidLockState.log = voidLockAppendLog(voidLockState.log, { kind: data.action === "enable" ? "strict_enabled" : "strict_disabled", by: sender.MemberNumber });
+    voidLockState.log = voidLockAppendLog(voidLockState.log, {
+      kind: action === "enable" ? "strict_enabled" : action === "disable" ? "strict_disabled" :
+        action === "lock" ? "strict_locked" : "strict_unlocked",
+      by: sender.MemberNumber
+    });
     voidLockSaveStorage();
-    respond(sender.MemberNumber!, "vl-strict-result", { ok: true });
+    respond(sender.MemberNumber!, "vl-strict-result", { ok: true, action });
     voidLockBroadcastSnapshot();
   });
 
