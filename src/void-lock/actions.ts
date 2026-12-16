@@ -54,7 +54,7 @@ export function voidLockPlace(wearer: CharacterLike, group: Group, actor: Charac
     const entry: VoidLockEntry = {
       item: saved,
       owner: member,
-      placedAt: Date.now(),
+      placedAt: voidLockNow(),
       baseLock
     };
     targetStorage.locks[group] = entry;
@@ -103,7 +103,7 @@ export async function voidLockCheckCombination(group: Group, member: number, val
   }
   limit.recordFailure(member);
   if (entry.penaltyMinutes && entry.penaltyMinutes > 0) {
-    entry.unlockTime = voidLockPenalizedTime(entry.unlockTime, entry.penaltyMinutes, Date.now());
+    entry.unlockTime = voidLockPenalizedTime(entry.unlockTime, entry.penaltyMinutes, voidLockNow());
     log("penalty", group, member, String(entry.penaltyMinutes) + "m");
   }
   log("wrong_combination", group, member);
