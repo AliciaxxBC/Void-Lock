@@ -30,7 +30,7 @@ async function walk(dir) {
       await walk(path);
       continue;
     }
-    if (!allowed.has(path) && /\\.(ts|js|mjs|json|yml|yaml)$/.test(path)) files.add(path);
+    if (!allowed.has(path) && /\.(ts|js|mjs|json|yml|yaml)$/.test(path)) files.add(path);
   }
 }
 await walk(".");
