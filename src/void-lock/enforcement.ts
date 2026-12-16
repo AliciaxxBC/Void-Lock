@@ -57,7 +57,7 @@ function stampLock(item: Item, entry: VoidLockEntry): boolean {
   item.Property.LockedBy = baseLock(entry);
   item.Property.LockMemberNumber = entry.owner;
   item.Property.Effect = [...new Set([...(item.Property.Effect ?? []), "Lock" as EffectName])];
-  item.Property.VoidLock = true;
+  (item.Property as NonNullable<Item["Property"]> & { VoidLock?: boolean }).VoidLock = true;
   try {
     ValidationSanitizeLock(Player, item);
   } catch (error) {
