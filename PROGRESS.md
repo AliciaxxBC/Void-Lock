@@ -24,83 +24,83 @@ Started: 2026-12-16
 | Upstream path | Read | Void Lock write/counterpart | Verified |
 |---|---|---|---|
 | `.gitattributes` | Not yet | Not yet | No |
-| `.github/workflows/pages.yml` | Full | Yes — .github/workflows/pages.yml | No |
-| `.gitignore` | Full | Yes — .gitignore | No |
-| `LICENSE` | Full | Yes — LICENSE | No |
-| `NOTICE` | Full | Yes — NOTICE | No |
-| `README.md` | Full | Yes — README.md | No |
+| `.github/workflows/pages.yml` | Full | Yes — `.github/workflows/pages.yml` | No |
+| `.gitignore` | Full | Yes — `.gitignore` | No |
+| `LICENSE` | Full | Yes — `LICENSE` (GPL-3.0) | No |
+| `NOTICE` | Full | Yes — `NOTICE` | No |
+| `README.md` | Full | Yes — `README.md` | No |
 | `divine-padlock-dev.user.js` | Not yet | Not yet | No |
-| `divine-padlock.user.js` | Full | Yes — void-lock.user.js (own loader, not copied) | No |
-| `package.json` | Full | Yes — package.json (new manifest) | No |
+| `divine-padlock.user.js` | Full | Yes — `void-lock.user.js` (independent loader) | No |
+| `package.json` | Full | Yes — `package.json` | No |
 | `pnpm-lock.yaml` | Partial | Not yet | No |
-| `pnpm-workspace.yaml` | Full | Yes — pnpm-workspace.yaml | No |
-| `scripts/build.mjs` | Full | Yes — scripts/build.mjs (new) | No |
-| `scripts/dev.mjs` | Full | Not yet | No |
-| `scripts/smoke.mjs` | Full | Yes — scripts/smoke.mjs (new) | No |
-| `src/assets/divine-lockpadlock.png` | .png asset (binary) — N/A | Not yet | No |
-| `src/assets/settings-icon.png` | .png asset (binary) — N/A | Not yet | No |
+| `pnpm-workspace.yaml` | Full | Yes — `pnpm-workspace.yaml` | No |
+| `scripts/build.mjs` | Full | Yes — `scripts/build.mjs` | No |
+| `scripts/dev.mjs` | Full | Yes — `scripts/dev.mjs` | No |
+| `scripts/smoke.mjs` | Full | Yes — `scripts/smoke.mjs` | No |
+| `src/assets/divine-lockpadlock.png` | N/A — binary image asset | Not yet | No |
+| `src/assets/settings-icon.png` | N/A — binary image asset | Not yet | No |
 | `src/changelog.ts` | Not yet | Not yet | No |
-| `src/config.ts` | Full | Partial — src/void-lock/config.ts | No |
-| `src/core/accountGuard.ts` | Not yet | Not yet | No |
-| `src/core/afcLovers.ts` | Not yet | Not yet | No |
-| `src/core/antiDeaf.ts` | Full | Not yet | No |
+| `src/config.ts` | Full | Partial — `src/void-lock/config.ts` | No |
+| `src/core/accountGuard.ts` | Full | Partial — `src/void-lock/account-guard.ts` and enforcement hook | No |
+| `src/core/afcLovers.ts` | Full | Not yet | No |
+| `src/core/antiDeaf.ts` | Full | Partial — `src/void-lock/anti-deaf.ts` | No |
 | `src/core/collarLock.ts` | Not yet | Not yet | No |
-| `src/core/combination.ts` | Full | Partial — src/void-lock/combination.ts | No |
-| `src/core/commands.ts` | Not yet | Not yet | No |
-| `src/core/configChanges.ts` | Not yet | Not yet | No |
-| `src/core/cooldown.ts` | Not yet | Not yet | No |
-| `src/core/eventLog.ts` | Full | Partial — src/void-lock/log.ts | No |
-| `src/core/items.ts` | Not yet | Not yet | No |
-| `src/core/ledger.ts` | Full | Partial schema only — src/void-lock/types.ts | No |
-| `src/core/ownerSettings.ts` | Not yet | Not yet | No |
-| `src/core/profiles.ts` | Not yet | Not yet | No |
-| `src/core/remoteLock.ts` | Not yet | Not yet | No |
-| `src/core/roles.ts` | Full | Partial — src/void-lock/roles.ts | No |
-| `src/core/sent.ts` | Not yet | Not yet | No |
-| `src/core/snapshot.ts` | Full | Partial — src/void-lock/snapshot.ts | No |
-| `src/core/strict.ts` | Full | Partial — src/void-lock/strict.ts | No |
-| `src/core/syncGroups.ts` | Full | Partial — src/void-lock/sync.ts | No |
-| `src/core/timerRules.ts` | Full | Partial — src/void-lock/timers.ts | No |
+| `src/core/combination.ts` | Full | Partial — `src/void-lock/combination.ts` | No |
+| `src/core/commands.ts` | Full | Partial — `src/void-lock/command-rules.ts` and `commands.ts` | No |
+| `src/core/configChanges.ts` | Full | Partial — `src/void-lock/config-changes.ts` | No |
+| `src/core/cooldown.ts` | Full | Partial — `src/void-lock/combination.ts` attempt limits | No |
+| `src/core/eventLog.ts` | Full | Partial — `src/void-lock/log.ts` | No |
+| `src/core/items.ts` | Full | Partial — `src/void-lock/item-utils.ts` | No |
+| `src/core/ledger.ts` | Full | Partial — lock state and audit logic in `src/void-lock/types.ts`/`log.ts` | No |
+| `src/core/ownerSettings.ts` | Full | Partial — `src/void-lock/owner-settings.ts` | No |
+| `src/core/profiles.ts` | Full | Partial — `src/void-lock/profiles.ts` and profile UI | No |
+| `src/core/remoteLock.ts` | Full | Partial — `src/void-lock/remote-lock.ts` | No |
+| `src/core/roles.ts` | Full | Partial — `src/void-lock/roles.ts`/`relations.ts` | No |
+| `src/core/sent.ts` | Full | Partial — `src/void-lock/item-utils.ts` | No |
+| `src/core/snapshot.ts` | Full | Partial — `src/void-lock/snapshot.ts` | No |
+| `src/core/strict.ts` | Full | Partial — `src/void-lock/strict.ts` | No |
+| `src/core/syncGroups.ts` | Full | Partial — `src/void-lock/sync.ts` | No |
+| `src/core/timerRules.ts` | Full | Partial — `src/void-lock/timer-rules.ts` | No |
 | `src/core/translator.ts` | Not yet | Not yet | No |
-| `src/core/trustedClock.ts` | Not yet | Not yet | No |
-| `src/core/types.ts` | Full | Partial — src/void-lock/types.ts | No |
-| `src/core/updates.ts` | Full | Partial — src/void-lock/updates.ts | No |
+| `src/core/trustedClock.ts` | Full | Partial — `src/void-lock/trusted-clock.ts` and `clock.ts` | No |
+| `src/core/types.ts` | Full | Partial — `src/void-lock/types.ts` | No |
+| `src/core/updates.ts` | Full | Partial — `src/void-lock/updates.ts` | No |
 | `src/features/commandHelp.ts` | Not yet | Not yet | No |
 | `src/features/padlock/actions.ts` | Not yet | Partial — src/void-lock/actions.ts | No |
 | `src/features/padlock/announce.ts` | Not yet | Not yet | No |
-| `src/features/padlock/antiCheat.ts` | Partial | Not yet; enforcement has only basic local removal hooks | No |
-| `src/features/padlock/antiDeaf.ts` | Full | Not yet | No |
-| `src/features/padlock/asset.ts` | Not yet | Partial — src/void-lock/asset.ts and src/assets/void-lock.svg | No |
-| `src/features/padlock/bcx.ts` | Full | Not yet | No |
+| `src/features/padlock/antiCheat.ts` | Full | Partial — initial command/item guards only | No |
+| `src/features/padlock/antiDeaf.ts` | Full | Partial — `src/void-lock/anti-deaf.ts` and chat hook | No |
+| `src/features/padlock/asset.ts` | Partial | Partial — `src/void-lock/asset.ts` and enforcement hook | No |
+| `src/features/padlock/bcx.ts` | Full | Not yet — BCX runtime adapter pending | No |
 | `src/features/padlock/clock.ts` | Full | Partial — timer primitives only | No |
 | `src/features/padlock/collarLock.ts` | Not yet | Not yet | No |
 | `src/features/padlock/dlock.ts` | Not yet | Not yet | No |
 | `src/features/padlock/dto.ts` | Full | Not yet | No |
-| `src/features/padlock/enforcement.ts` | Not yet | Not yet | No |
+| `src/features/padlock/enforcement.ts` | Partial | Partial — `src/void-lock/enforcement.ts` | No |
 | `src/features/padlock/eventLog.ts` | Not yet | Not yet | No |
-| `src/features/padlock/guards.ts` | Not yet | Not yet | No |
+| `src/features/padlock/guards.ts` | Full | Partial — `src/void-lock/enforcement.ts` | No |
 | `src/features/padlock/index.ts` | Not yet | Not yet | No |
 | `src/features/padlock/inspect.ts` | Full | Not yet | No |
-| `src/features/padlock/integration.ts` | Not yet | Not yet | No |
-| `src/features/padlock/keyholders.ts` | Partial | Partial — src/void-lock/registry.ts | No |
-| `src/features/padlock/lockItem.ts` | Not yet | Not yet | No |
+| `src/features/padlock/integration.ts` | Full | Partial — `src/void-lock/enforcement.ts` | No |
+| `src/features/padlock/keyholders.ts` | Full | Partial — `src/void-lock/registry.ts` and UI | No |
+| `src/features/padlock/lockItem.ts` | Partial | Partial — `src/void-lock/marker.ts`, `asset.ts`, `registry.ts` | No |
 | `src/features/padlock/marker.ts` | Full | Partial — src/void-lock/registry.ts | No |
 | `src/features/padlock/network.ts` | Full | Partial — src/void-lock/network.ts and messaging.ts | No |
-| `src/features/padlock/onlineTimer.ts` | Not yet | Not yet | No |
-| `src/features/padlock/ownerSettings.ts` | Not yet | Not yet | No |
-| `src/features/padlock/penalty.ts` | Not yet | Partial — src/void-lock/timers.ts and actions.ts | No |
+| `src/features/padlock/onlineTimer.ts` | Full | Partial — `src/void-lock/timer-rules.ts` and `clock.ts` | No |
+| `src/features/padlock/ownerSettings.ts` | Full | Partial — `src/void-lock/owner-settings.ts` | No |
+| `src/features/padlock/penalty.ts` | Full | Partial — `src/void-lock/timer-rules.ts` and actions | No |
 | `src/features/padlock/receipts.ts` | Not yet | Not yet | No |
-| `src/features/padlock/registry.ts` | Not yet | Partial — src/void-lock/registry.ts | No |
+| `src/features/padlock/registry.ts` | Partial | Partial — `src/void-lock/registry.ts` | No |
 | `src/features/padlock/relations.ts` | Full | Partial — src/void-lock/relations.ts | No |
 | `src/features/padlock/roomBadge.ts` | Not yet | Not yet | No |
 | `src/features/padlock/safeword.ts` | Full | Partial — src/void-lock/enforcement.ts | No |
-| `src/features/padlock/soleKey.ts` | Not yet | Partial — src/void-lock/updates.ts and actions.ts | No |
-| `src/features/padlock/strict.ts` | Partial | Partial — src/void-lock/strict.ts and network.ts | No |
+| `src/features/padlock/soleKey.ts` | Full | Partial — `src/void-lock/actions.ts` | No |
+| `src/features/padlock/strict.ts` | Partial | Partial — `src/void-lock/strict.ts` and network | No |
 | `src/features/padlock/strictMark.ts` | Full | Partial — src/void-lock/storage.ts | No |
 | `src/features/padlock/strictRemote.ts` | Full | Partial — src/void-lock/network.ts | No |
-| `src/features/padlock/wce.ts` | Full | Not yet | No |
+| `src/features/padlock/wce.ts` | Full | Not yet — WCE guard adapter pending | No |
 | `src/features/padlock/worn.ts` | Not yet | Not yet | No |
-| `src/features/remoteControl/index.ts` | Partial | Not yet | No |
+| `src/features/remoteControl/index.ts` | Partial | Not yet — full remote editor/undo flow remains | No |
 | `src/features/remoteControl/ownerLock.ts` | Full | Not yet | No |
 | `src/features/remoteControl/padlockChanges.ts` | Full | Not yet | No |
 | `src/features/remoteControl/state.ts` | Full | Partial — remote fields in src/void-lock/types.ts | No |
@@ -121,30 +121,30 @@ Started: 2026-12-16
 | `src/i18n/locales/tw.json` | Not yet | Not yet | No |
 | `src/i18n/locales/ua.json` | Not yet | Not yet | No |
 | `src/i18n/locales/vi.json` | Not yet | Not yet | No |
-| `src/index.ts` | Full | Partial — src/index.ts | No |
+| `src/index.ts` | Full | Yes — `src/index.ts` | No |
 | `src/sdk/async.ts` | Not yet | Not yet | No |
-| `src/sdk/bootstrap.ts` | Full | Not yet | No |
+| `src/sdk/bootstrap.ts` | Full | Partial — `src/void-lock/mod.ts` and `src/index.ts` | No |
 | `src/sdk/characters.ts` | Not yet | Not yet | No |
 | `src/sdk/log.ts` | Not yet | Not yet | No |
-| `src/sdk/messaging.ts` | Full | Partial — src/void-lock/messaging.ts | No |
-| `src/sdk/mod.ts` | Full | Partial — src/void-lock/mod.ts | No |
-| `src/sdk/protocol.ts` | Full | Partial — src/void-lock/protocol.ts | No |
+| `src/sdk/messaging.ts` | Full | Partial — `src/void-lock/messaging.ts` | No |
+| `src/sdk/mod.ts` | Full | Partial — `src/void-lock/mod.ts` | No |
+| `src/sdk/protocol.ts` | Full | Partial — `src/void-lock/protocol.ts` | No |
 | `src/sdk/ui/dialogs.ts` | Not yet | Not yet | No |
 | `src/sdk/ui/icons.ts` | Not yet | Not yet | No |
 | `src/sdk/ui/layout.ts` | Not yet | Not yet | No |
 | `src/sdk/ui/modal.ts` | Not yet | Not yet | No |
-| `src/sdk/ui/screen.ts` | Partial | Not yet | No |
-| `src/sdk/ui/styles.ts` | Partial | Not yet | No |
+| `src/sdk/ui/screen.ts` | Partial | Partial — screen helpers in `src/void-lock/ui.ts` | No |
+| `src/sdk/ui/styles.ts` | Partial | Partial — styles in `src/void-lock/ui.ts` | No |
 | `src/sdk/ui/texts.ts` | Not yet | Not yet | No |
 | `src/sdk/ui/toasts.ts` | Not yet | Not yet | No |
 | `src/sdk/validation.ts` | Not yet | Not yet | No |
-| `src/storage/index.ts` | Partial | Not yet | No |
+| `src/storage/index.ts` | Partial | Partial — `src/void-lock/storage.ts` | No |
 | `src/types/globals.d.ts` | Not yet | Not yet | No |
 | `src/ui/components/memberNumbersEditor.ts` | Not yet | Not yet | No |
 | `src/ui/labels.ts` | Not yet | Not yet | No |
 | `src/ui/profiles.ts` | Not yet | Not yet | No |
-| `src/ui/screens/MainScreen.ts` | Partial | Not yet | No |
-| `src/ui/screens/PadlockEditorScreen.ts` | Partial | Not yet | No |
+| `src/ui/screens/MainScreen.ts` | Partial | Partial — main view in `src/void-lock/ui.ts` | No |
+| `src/ui/screens/PadlockEditorScreen.ts` | Partial | Partial — editor in `src/void-lock/ui.ts` | No |
 | `src/ui/screens/StrictRemoteScreen.ts` | Not yet | Not yet | No |
 | `src/ui/settingsMenu.ts` | Full | Partial — settings entry in src/void-lock/ui.ts | No |
 | `src/ui/syncSelection.ts` | Not yet | Not yet | No |
@@ -180,10 +180,10 @@ Started: 2026-12-16
 | `tests/sdk/layout.test.ts` | Not yet | Not yet | No |
 | `tests/sdk/protocol.test.ts` | Not yet | Partial new tests — tests/core/protocol.test.ts | No |
 | `tests/sdk/validation.test.ts` | Not yet | Not yet | No |
-| `tests/tsconfig.json` | Full | Yes — tests/tsconfig.json | No |
+| `tests/tsconfig.json` | Full | Yes — `tests/tsconfig.json` | No |
 | `tests/ui/syncSelection.test.ts` | Not yet | Not yet | No |
-| `tsconfig.json` | Full | Yes — tsconfig.json | No |
-| `vitest.config.ts` | Full | Yes — vitest.config.ts | No |
+| `tsconfig.json` | Full | Yes — `tsconfig.json` | No |
+| `vitest.config.ts` | Full | Yes — `vitest.config.ts` | No |
 
 ## Void Lock files currently written
 
