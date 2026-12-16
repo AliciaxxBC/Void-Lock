@@ -2,7 +2,7 @@
 
 **Void Lock** is an independently implemented Bondage Club addon with a separate lock identity and a deep-purple/black interface.
 
-- **Status:** early implementation; not yet a release.
+- **Status:** early implementation; startup/asset integration deployed; full Divine Padlock feature parity is not complete.
 - **License:** GPL-3.0-or-later. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 - **Loader:** [void-lock.user.js](void-lock.user.js) (GitHub Pages build URL configured; deployment not yet verified).
 - **Repository:** https://github.com/AliciaxxBC/Void-Lock
@@ -14,6 +14,8 @@ Void Lock uses its own identifiers: Mod SDK name `Void Lock`, ExtensionSettings 
 The room protocol is wearer-authoritative: remote clients request changes and the wearer client checks permissions before committing them. Public snapshots are intended to contain no combination verifier hashes.
 
 ## Current implementation map
+
+The loader now registers the Mod SDK before login; player settings, inventory and enforcement are initialized after login and rechecked after relog/reconnect. `VoidLock.diagnose()` reports live runtime checks from the game console. A successful Pages deployment verifies that the published JavaScript matches the deployed `main` commit; it is not a substitute for testing inside Bondage Club.
 
 | Area | Current location | State |
 |---|---|---|
@@ -55,7 +57,7 @@ The intended stable loader URL is:
 
 `https://raw.githubusercontent.com/AliciaxxBC/Void-Lock/main/void-lock.user.js`
 
-The loader fetches `https://aliciaxxbc.github.io/Void-Lock/main.js` with cache disabled, so an installed loader can pick up later Pages releases. The URL is not install-ready until the `main` branch has a successful Pages deployment. Do not treat the current early branch build as a production release.
+The loader fetches `https://aliciaxxbc.github.io/Void-Lock/main.js` with cache disabled, so an installed loader can pick up later Pages releases. GitHub Pages is deployed from `main`. The CI job verifies the live `main.js` URL and JavaScript syntax after every deployment. Void Lock remains an early implementation: read `PROGRESS.md` for features that are partial or missing. Install/update the userscript once; later bundle changes are fetched by the loader.
 
 ## Credits and dated change note
 

@@ -24,6 +24,9 @@ for (const url of [
   "https://bondage-europe.com/R123/",
   "https://bondage-asia.com/R123/",
   "https://bondageeurope.com/R123/",
+  "https://bondageprojects.com/R123/",
+  "https://us.bondageprojects.elementfx.com/R123/",
+  "https://bondage-asia.com/club/R123/",
   "https://bondageprojects.elementfx.com/R123/?room=1#top",
   "https://bondageprojects.elementfx.com/R/"
 ]) {
@@ -32,7 +35,8 @@ for (const url of [
 for (const url of [
   "https://bondageprojects.elementfx.com/",
   "https://bondageprojects.elementfx.com/changelog.html",
-  "https://example.com/R123/"
+  "https://example.com/R123/",
+  "https://bondageprojects.com/changelog.html"
 ]) {
   assert.equal(urlPattern.test(url), false, "must not match " + url);
 }

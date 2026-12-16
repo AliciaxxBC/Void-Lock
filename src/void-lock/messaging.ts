@@ -1,5 +1,5 @@
 import { VOID_LOCK_IDENTITY, VOID_LOCK_LIMITS } from "./config";
-import { voidLockHook, VoidLockHookPriority } from "./mod";
+import { voidLockHookOptional, VoidLockHookPriority } from "./mod";
 import { voidLockLogger } from "./logging";
 
 export interface VoidLockRequestSender {
@@ -17,6 +17,7 @@ const packetHandlers = new Map<string, PacketRegistration[]>();
 const requestHandlers = new Map<string, RequestRegistration>();
 const waiting = new Map<string, { target: number; timer: ReturnType<typeof setTimeout>; resolve: (value: VoidLockRequestResult<unknown>) => void }>();
 let started = false;
+let messageHandlerRegistered = false;
 
 function encodePacket(name: string, data?: unknown, target?: number): Record<string, unknown> {
   const message: Record<string, unknown> = {
@@ -177,11 +178,10 @@ async function dispatch(name: string, data: unknown, sender: Character): Promise
 
 export function voidLockStartMessaging(): void {
   if (started) return;
-  started = true;
   const register = (globalThis as typeof globalThis & {
     ChatRoomRegisterMessageHandler?: (entry: Record<string, unknown>) => void;
   }).ChatRoomRegisterMessageHandler;
-  if (typeof register === "function") {
+  if (!messageHandlerRegistered && typeof register === "function") {
     register({
       Description: "Void Lock room packets",
       Priority: -500,
@@ -192,9 +192,10 @@ export function voidLockStartMessaging(): void {
         return true;
       }
     });
+    messageHandlerRegistered = true;
   }
 
-  voidLockHook("ServerAccountBeep", VoidLockHookPriority.ADD, (args, next) => {
+  const hookInstalled = voidLockHookOptional("ServerAccountBeep", VoidLockHookPriority.ADD, (args, next) => {
     const beep = args[0] as Record<string, unknown> | undefined;
     if (beep?.BeepType !== "Leash" || typeof beep.Message !== "string") return next(args);
     const decoded = decodeBeep(beep.Message);
@@ -212,6 +213,7 @@ export function voidLockStartMessaging(): void {
     }
     return undefined;
   });
+  started = hookInstalled && messageHandlerRegistered;
 }
 
 export function voidLockSendAction(text: string, target?: number): void {

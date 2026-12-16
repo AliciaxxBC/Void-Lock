@@ -1,10 +1,13 @@
 // ==UserScript==
 // @name         Void Lock
 // @namespace    https://github.com/AliciaxxBC/Void-Lock
-// @version      0.1.1
+// @version      0.1.2
 // @description  Loads the latest Void Lock build for Bondage Club.
 // @author       AliciaxxBC
-// @include      /^https:\/\/(www\.)?(bondageprojects\.elementfx\.com|bondage-europe\.com|bondage-asia\.com|bondageeurope\.com)\/R[^/]*(?:\/.*)?(?:[?#].*)?$/
+// @homepageURL   https://github.com/AliciaxxBC/Void-Lock
+// @updateURL     https://raw.githubusercontent.com/AliciaxxBC/Void-Lock/main/void-lock.user.js
+// @downloadURL   https://raw.githubusercontent.com/AliciaxxBC/Void-Lock/main/void-lock.user.js
+// @include      /^https:\/\/(?:[a-z0-9-]+\.)*(?:bondageprojects\.elementfx\.com|bondage-europe\.com|bondageeurope\.com|bondageprojects\.com|bondage-asia\.com)\/(?:club\/)?R[^/?#]*(?:\/.*)?(?:[?#].*)?$/
 // @exclude      *://*/changelog.html*
 // @run-at       document-end
 // @inject-into  page

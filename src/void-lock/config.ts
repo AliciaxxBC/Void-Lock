@@ -10,7 +10,7 @@ export const VOID_LOCK_IDENTITY = Object.freeze({
   repository: "https://github.com/AliciaxxBC/Void-Lock"
 });
 
-export const VOID_LOCK_VERSION = "0.1.0";
+export const VOID_LOCK_VERSION = "0.1.2";
 export const VOID_LOCK_LIMITS = Object.freeze({
   pinLength: 6,
   passwordMin: 1,

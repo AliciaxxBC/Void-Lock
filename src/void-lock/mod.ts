@@ -1,5 +1,6 @@
 import bcModSdkImport from "bondage-club-mod-sdk";
 import { VOID_LOCK_IDENTITY, VOID_LOCK_VERSION } from "./config";
+import { voidLockLogger } from "./logging";
 
 type HookCallback = (args: unknown[], next: (args?: unknown[]) => unknown) => unknown;
 type ModApi = {
@@ -21,10 +22,7 @@ function resolveSdk(value: unknown): GlobalApi {
   const candidate = isRecord(root.default) ? root.default : root;
   const register = candidate.registerMod ?? root.registerMod;
   const getInfo = candidate.getModsInfo ?? root.getModsInfo;
-
-  if (typeof register !== "function") {
-    throw new Error("Bondage Club Mod SDK registerMod() is not available yet.");
-  }
+  if (typeof register !== "function") throw new Error("Bondage Club Mod SDK registerMod() is not available yet.");
 
   return {
     registerMod: (options) => (register as (this: unknown, options: Record<string, unknown>) => ModApi).call(candidate, options),
@@ -32,8 +30,7 @@ function resolveSdk(value: unknown): GlobalApi {
       if (typeof getInfo !== "function") return [];
       const result = (getInfo as (this: unknown) => unknown).call(candidate);
       return Array.isArray(result)
-        ? result.filter((entry): entry is { name: string } =>
-            isRecord(entry) && typeof entry.name === "string")
+        ? result.filter((entry): entry is { name: string } => isRecord(entry) && typeof entry.name === "string")
         : [];
     }
   };
@@ -41,6 +38,9 @@ function resolveSdk(value: unknown): GlobalApi {
 
 let sdk: GlobalApi | null = null;
 let api: ModApi | null = null;
+const installedHooks = new Set<string>();
+const failedHooks = new Map<string, string>();
+const missingHooks = new Set<string>();
 
 function getSdk(): GlobalApi {
   if (!sdk) sdk = resolveSdk(bcModSdkImport);
@@ -58,9 +58,7 @@ export const VoidLockHookPriority = Object.freeze({
 export function voidLockRegisterMod(): boolean {
   if (api) return true;
   const currentSdk = getSdk();
-  if (currentSdk.getModsInfo().some((mod) => mod.name === VOID_LOCK_IDENTITY.sdkName)) {
-    return false;
-  }
+  if (currentSdk.getModsInfo().some((mod) => mod.name === VOID_LOCK_IDENTITY.sdkName)) return false;
   api = currentSdk.registerMod({
     name: VOID_LOCK_IDENTITY.sdkName,
     fullName: VOID_LOCK_IDENTITY.name,
@@ -72,19 +70,49 @@ export function voidLockRegisterMod(): boolean {
 
 export function voidLockHook(name: string, priority: number, callback: HookCallback): () => void {
   if (!api) throw new Error("Void Lock has not registered with the Mod SDK");
-  return api.hookFunction(name, priority, callback);
+  const unregister = api.hookFunction(name, priority, callback);
+  installedHooks.add(name);
+  failedHooks.delete(name);
+  missingHooks.delete(name);
+  return unregister;
 }
 
-export function voidLockHookOptional(name: string, priority: number, callback: HookCallback): boolean {
+export function voidLockHookOptional(
+  name: string,
+  priority: number,
+  callback: (args: unknown[], next: (args?: unknown[]) => unknown) => unknown
+): boolean {
+  if (installedHooks.has(name)) return true;
   const segments = name.split(".");
   let target: unknown = globalThis;
   for (const segment of segments) {
-    if (typeof target !== "object" || target === null) return false;
+    if (typeof target !== "object" || target === null) {
+      missingHooks.add(name);
+      return false;
+    }
     target = (target as Record<string, unknown>)[segment];
   }
-  if (typeof target !== "function") return false;
-  voidLockHook(name, priority, callback);
-  return true;
+  if (typeof target !== "function") {
+    missingHooks.add(name);
+    return false;
+  }
+  try {
+    voidLockHook(name, priority, callback);
+    return true;
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    failedHooks.set(name, detail);
+    voidLockLogger.warn("Hook could not be installed: " + name + ".", error);
+    return false;
+  }
+}
+
+export function voidLockHookStatus(): { installed: string[]; missing: string[]; failed: string[] } {
+  return {
+    installed: [...installedHooks].sort(),
+    missing: [...missingHooks].sort(),
+    failed: [...failedHooks.entries()].map(([name, error]) => name + ": " + error).sort()
+  };
 }
 
 export function voidLockCallOriginal(name: string, args: unknown[], context?: unknown): unknown {

@@ -1,4 +1,5 @@
 import { VOID_LOCK_LIMITS, VOID_LOCK_BASE_LOCKS, VOID_LOCK_IDENTITY } from "./config";
+import { VOID_LOCK_ASSET_IMAGE } from "./asset";
 import { voidLockHookOptional, VoidLockHookPriority } from "./mod";
 import { voidLockLogger } from "./logging";
 import { voidLockGetSettings, voidLockHasKey, voidLockIsMarked, voidLockMark, voidLockUnmark } from "./registry";
@@ -315,10 +316,12 @@ function installPostSyncRelock(): void {
 
 function installVoidLockAssetHook(): void {
   voidLockHookOptional("InventoryLock", VoidLockHookPriority.ADD, (args, next) => {
-    const lockName = args[2];
+    const rawLock = args[2] as string | { Asset?: { Name?: string } } | undefined;
+    const lockName = typeof rawLock === "string" ? rawLock : rawLock?.Asset?.Name;
     if (lockName !== VOID_LOCK_IDENTITY.assetName) return next(args);
     const target = args[0] as Character | undefined;
-    const item = args[1] as Item | undefined;
+    const itemOrGroup = args[1];
+    const item = typeof itemOrGroup === "string" && target ? InventoryGet(target, itemOrGroup as Group) : itemOrGroup as Item | undefined;
     const actor = (args[3] as Character | undefined) ?? Player;
     const group = item?.Asset?.Group?.Name as Group | undefined;
     if (!target || !item || !group || !voidLockCanPutOn(actor, target)) return;
@@ -346,6 +349,132 @@ function installVoidLockAssetHook(): void {
       voidLockSaveStorage();
     }
     return result;
+  });
+}
+
+
+function isVoidLockItem(item: Item | null | undefined, target: Character | null | undefined): boolean {
+  if (!item || !target || item.Asset?.Name === undefined) return false;
+  if (voidLockIsMarked(item)) return true;
+  const group = item.Asset.Group?.Name as Group | undefined;
+  if (!group) return false;
+  return voidLockGetSettings(target, group)?.item.name === item.Asset.Name;
+}
+
+function installLockDialogHooks(): void {
+  voidLockHookOptional("DialogCanUnlock", VoidLockHookPriority.OVERRIDE, (args, next) => {
+    const target = args[0] as Character | undefined;
+    const item = args[1] as Item | undefined;
+    if (!isVoidLockItem(item, target)) return next(args);
+    const group = groupFrom(item);
+    return group ? voidLockHasKey(group, Player, target!) : next(args);
+  });
+
+  voidLockHookOptional("DialogCanInspectLock", VoidLockHookPriority.ADD, (args, next) => {
+    const item = args[0] as Item | undefined;
+    const target = (globalThis as typeof globalThis & { CharacterGetCurrent?: () => Character | null }).CharacterGetCurrent?.() ?? Player;
+    return isVoidLockItem(item, target) ? true : next(args);
+  });
+
+  voidLockHookOptional("DialogGetLockIcon", VoidLockHookPriority.ADD, (args, next) => {
+    const item = args[0] as Item | undefined;
+    const target = (globalThis as typeof globalThis & { CharacterGetCurrent?: () => Character | null }).CharacterGetCurrent?.() ?? Player;
+    if (!isVoidLockItem(item, target)) return next(args);
+    return [VOID_LOCK_IDENTITY.assetName as InventoryIcon];
+  });
+
+  voidLockHookOptional("ElementButton.CreateForAsset", VoidLockHookPriority.OBSERVE, (args, next) => {
+    const candidate = args[1] as { Name?: string; Asset?: { Name?: string } } | undefined;
+    const name = candidate?.Asset?.Name ?? candidate?.Name;
+    if (name === VOID_LOCK_IDENTITY.assetName) {
+      const options = (typeof args[4] === "object" && args[4] !== null ? args[4] : {}) as Record<string, unknown>;
+      options.image = VOID_LOCK_ASSET_IMAGE;
+      args[4] = options;
+    }
+    return next(args);
+  });
+
+  voidLockHookOptional("ElementButton._ParseIcons", VoidLockHookPriority.ADD, (args, next) => {
+    const result = next(args) as { iconGrid?: HTMLElement; tooltip?: [HTMLElement, HTMLElement] } | null;
+    if (!result) return result;
+    for (const image of result.iconGrid?.querySelectorAll('img[data-name="' + VOID_LOCK_IDENTITY.assetName + '"]') ?? []) {
+      if (image instanceof HTMLImageElement && image.src !== VOID_LOCK_ASSET_IMAGE) image.src = VOID_LOCK_ASSET_IMAGE;
+    }
+    const label = result.tooltip?.[1]?.querySelector('[id$="-icon-li-' + VOID_LOCK_IDENTITY.assetName + '"]');
+    if (label instanceof HTMLElement) {
+      label.style.backgroundImage = 'url("' + VOID_LOCK_ASSET_IMAGE + '")';
+      label.textContent = VOID_LOCK_IDENTITY.name;
+    }
+    return result;
+  });
+
+  voidLockHookOptional("DrawImageResize", VoidLockHookPriority.ADD, (args, next) => {
+    const previewPath = "Assets/Female3DCG/ItemMisc/Preview/" + VOID_LOCK_IDENTITY.assetName + ".png";
+    if (args[0] === previewPath) args[0] = VOID_LOCK_ASSET_IMAGE;
+    return next(args);
+  });
+
+  voidLockHookOptional("DrawPreviewIcons", VoidLockHookPriority.ADD, (args, next) => {
+    const icons = args[0];
+    if (Array.isArray(icons)) {
+      args[0] = icons.map((icon: string | { name?: string }) => typeof icon === "string" ? icon : icon.name ?? "");
+    }
+    return next(args);
+  });
+
+  voidLockHookOptional("InventoryIsPermissionBlocked", VoidLockHookPriority.ADD, (args, next) => {
+    const target = args[0] as Character | undefined;
+    const assetName = args[1];
+    if (assetName !== VOID_LOCK_IDENTITY.assetName || !target) return next(args);
+    return !voidLockCanPutOn(Player, target);
+  });
+
+  voidLockHookOptional("InventoryTogglePermission", VoidLockHookPriority.ADD, (args, next) => {
+    const item = args[0] as Item | undefined;
+    if (item?.Asset?.Name === VOID_LOCK_IDENTITY.assetName) return undefined;
+    return next(args);
+  });
+
+  voidLockHookOptional("DialogMenuButtonBuild", VoidLockHookPriority.ADD, (args, next) => {
+    const result = next(args);
+    const target = args[0] as Character | undefined;
+    const focus = target?.FocusGroup?.Name as Group | undefined;
+    const state = globalThis as unknown as { DialogMenuMode?: string; DialogMenuButton?: unknown[] };
+    if (state.DialogMenuMode === "locked" && focus &&
+        isVoidLockItem(InventoryGet(target!, focus), target)) {
+      if (Array.isArray(state.DialogMenuButton)) {
+        state.DialogMenuButton = state.DialogMenuButton.map((button) => button === "InspectLockDisabled" ? "InspectLock" : button);
+      }
+    }
+    return result;
+  });
+
+  voidLockHookOptional("DialogSetStatus", VoidLockHookPriority.ADD, (args, next) => {
+    const target = (globalThis as typeof globalThis & { CharacterGetCurrent?: () => Character | null }).CharacterGetCurrent?.() ?? Player;
+    const group = target?.FocusGroup?.Name as Group | undefined;
+    const status = args[0];
+    if (typeof status === "string" && status.startsWith("This looks like its locked by a") &&
+        group && isVoidLockItem(InventoryGet(target!, group), target)) {
+      args[0] = "This looks like its locked by Void Lock";
+    }
+    return next(args);
+  });
+
+  voidLockHookOptional("ServerSend", VoidLockHookPriority.ADD, (args, next) => {
+    const command = args[0];
+    const data = args[1] as { Dictionary?: unknown[] } | undefined;
+    if (command === "ChatRoomChat" && Array.isArray(data?.Dictionary)) {
+      let changed = false;
+      const dictionary = data.Dictionary.map((entry) => {
+        if (typeof entry !== "object" || entry === null) return entry;
+        const record = entry as Record<string, unknown>;
+        if (record.AssetName !== VOID_LOCK_IDENTITY.assetName || typeof record.Tag !== "string") return entry;
+        changed = true;
+        return { Tag: record.Tag, Text: VOID_LOCK_IDENTITY.name };
+      });
+      if (changed) args[1] = { ...data, Dictionary: dictionary };
+    }
+    return next(args);
   });
 }
 
@@ -387,20 +516,23 @@ function installItemGuards(): void {
 }
 
 export function voidLockStartEnforcement(): void {
-  if (started) return;
+  const firstStart = !started;
   started = true;
   installMarkerSerialization();
   installPostSyncRelock();
   installVoidLockAssetHook();
+  installLockDialogHooks();
   installItemGuards();
   installAccountUpdateGuard();
   installSpeechFilter();
   installChatCommandGuards();
   installSafewordProtection();
-  watchdog = setInterval(() => {
-    if (typeof Player?.MemberNumber === "number") voidLockEnforcePlayer();
-  }, VOID_LOCK_LIMITS.watchdogMs);
-  voidLockEnforcePlayer(true);
+  if (!watchdog) {
+    watchdog = setInterval(() => {
+      if (typeof Player?.MemberNumber === "number") voidLockEnforcePlayer();
+    }, VOID_LOCK_LIMITS.watchdogMs);
+  }
+  if (firstStart) voidLockEnforcePlayer(true);
 }
 
 export function voidLockStopEnforcement(): void {

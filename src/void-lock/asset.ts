@@ -1,6 +1,7 @@
 import icon from "../assets/void-lock.svg";
 import { VOID_LOCK_IDENTITY } from "./config";
 import { voidLockLogger } from "./logging";
+import { voidLockHookOptional, VoidLockHookPriority } from "./mod";
 
 export const VOID_LOCK_ASSET_IMAGE = icon;
 
@@ -24,7 +25,8 @@ function gameAssetsReady(): boolean {
     AssetGroupGet?: (family: string, group: string) => unknown;
   };
   return typeof root.AssetAdd === "function" &&
-    typeof root.AssetFemale3DCGExtended === "object" &&
+    typeof root.AssetFemale3DCGExtended === "object" && root.AssetFemale3DCGExtended !== null &&
+    Array.isArray(root.AssetFemale3DCG) && typeof root.AssetGet === "function" &&
     !!root.AssetGroupGet?.("Female3DCG", "ItemMisc");
 }
 
@@ -54,7 +56,19 @@ export async function voidLockRegisterAsset(timeoutMs = 60_000): Promise<boolean
     }
     root.AssetAdd(group, voidLockAsset, root.AssetFemale3DCGExtended, groupDefinition);
   }
-  return !!root.AssetGet("Female3DCG", "ItemMisc", VOID_LOCK_IDENTITY.assetName);
+  const registered = root.AssetGet("Female3DCG", "ItemMisc", VOID_LOCK_IDENTITY.assetName);
+  if (!registered) return false;
+  const applyDescription = () => {
+    const found = root.AssetGet("Female3DCG", "ItemMisc", VOID_LOCK_IDENTITY.assetName) as (Asset & { Description?: string }) | null;
+    if (found) found.Description = VOID_LOCK_IDENTITY.name;
+  };
+  applyDescription();
+  voidLockHookOptional("AssetBuildDescription", VoidLockHookPriority.OBSERVE, (args, next) => {
+    const result = next(args);
+    applyDescription();
+    return result;
+  });
+  return true;
 }
 
 export function voidLockIsAsset(asset: Asset | null | undefined): boolean {

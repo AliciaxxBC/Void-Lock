@@ -55,9 +55,9 @@ function respond(member: number, name: string, data: Record<string, unknown>): v
 }
 
 export function voidLockRegisterPackets(): void {
+  voidLockStartMessaging();
   if (started) return;
   started = true;
-  voidLockStartMessaging();
 
   voidLockOnPacket<{ snapshot?: unknown }>("vl-snapshot", (data, sender) => {
     if (isRecord(data?.snapshot)) voidLockApplyPublicStorage(sender, data.snapshot);
@@ -227,18 +227,14 @@ function voidLockHasAnyKey(actor: Character): boolean {
   return Object.keys(voidLockState.locks).some((group) => voidLockHasKey(group as Group, actor, Player));
 }
 
-export function voidLockStartRoomSync(): void {
+export function voidLockStartRoomSync(): boolean {
   voidLockRegisterPackets();
-  try {
-    voidLockHookRoomSync();
-  } catch (error) {
-    voidLockLogger.warn("Room sync hook could not be installed.", error);
-  }
+  return voidLockHookRoomSync();
 }
 
-function voidLockHookRoomSync(): void {
-  const { voidLockHook, VoidLockHookPriority } = roomHooks();
-  voidLockHook("ChatRoomSync", VoidLockHookPriority.OBSERVE, (args, next) => {
+function voidLockHookRoomSync(): boolean {
+  const { voidLockHookOptional, VoidLockHookPriority } = roomHooks();
+  return voidLockHookOptional("ChatRoomSync", VoidLockHookPriority.OBSERVE, (args, next) => {
     const result = next(args);
     voidLockBroadcastSnapshot();
     return result;

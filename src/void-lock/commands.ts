@@ -1,4 +1,4 @@
-import { voidLockHook, VoidLockHookPriority } from "./mod";
+import { voidLockHookOptional, VoidLockHookPriority } from "./mod";
 import { voidLockState, voidLockSaveStorage, voidLockWriteStrictMarker } from "./storage";
 import { voidLockPlace, voidLockUnlock } from "./actions";
 import { voidLockSendPlaceRequest, voidLockSendUnlockRequest, voidLockSendStrictRequest } from "./network";
@@ -155,15 +155,16 @@ function dispatch(text: string): boolean {
   return true;
 }
 
-export function voidLockRegisterCommands(): void {
-  if (started) return;
-  started = true;
-  voidLockHook("ChatRoomSendChat", VoidLockHookPriority.TOP, (args, next) => {
+export function voidLockRegisterCommands(): boolean {
+  if (started) return true;
+  const installed = voidLockHookOptional("ChatRoomSendChat", VoidLockHookPriority.TOP, (args, next) => {
     const chat = parseChat(args);
     if (!chat) return next(args);
     const handled = dispatch(chat.text);
     return handled ? undefined : next(args);
   });
+  started = installed;
+  return installed;
 }
 
 export function voidLockCommandCanOpenSettings(group: Group): boolean {
