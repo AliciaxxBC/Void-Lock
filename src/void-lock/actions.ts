@@ -157,6 +157,24 @@ export async function voidLockApplyUpdate(
   }
   delete (updated as VoidLockEntry & { combinationToLock?: unknown }).combinationToLock;
   storage.locks[group] = updated;
+  const syncPatch = voidLockSyncPatchFromUpdate(data);
+  if (Object.keys(syncPatch).length > 0) {
+    for (const config of storage.synced ?? []) {
+      if (!config.groups.includes(group)) continue;
+      for (const syncedGroup of config.groups) {
+        if (syncedGroup === group || !storage.locks[syncedGroup]) continue;
+        const prior = storage.locks[syncedGroup];
+        if (syncPatch.baseLock && syncPatch.baseLock !== prior.baseLock) {
+          if (!voidLockSetBaseLockInternal(wearer, syncedGroup as Group, syncPatch.baseLock, actor)) continue;
+        }
+        const nextEntry = { ...prior, ...syncPatch };
+        if (syncPatch.unlockTime === null) delete nextEntry.unlockTime;
+        storage.locks[syncedGroup] = nextEntry;
+        const syncedItem = InventoryGet(wearer, syncedGroup as Group);
+        if (syncedItem) voidLockMark(syncedItem);
+      }
+    }
+  }
   if (wearer.IsPlayer()) voidLockSaveStorage();
   log("config_changed", group, actor.MemberNumber);
   return true;
