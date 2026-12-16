@@ -1,5 +1,7 @@
 # Void Lock — Development Progress
 
+**Tracker snapshot (2026-12-16):** 161 upstream paths inventoried; 67 read in full, 12 read partially, 2 binary/non-text assets, 80 not yet read. The per-file verification column remains **No** until CI, collision and in-game checks pass.
+
 Started: 2026-12-16
 
 ## Current state
@@ -32,7 +34,7 @@ Started: 2026-12-16
 | `divine-padlock-dev.user.js` | Not yet | Not yet | No |
 | `divine-padlock.user.js` | Full | Yes — `void-lock.user.js` (independent loader) | No |
 | `package.json` | Full | Yes — `package.json` | No |
-| `pnpm-lock.yaml` | Partial | Not yet | No |
+| `pnpm-lock.yaml` | Not yet | Not yet | No |
 | `pnpm-workspace.yaml` | Full | Yes — `pnpm-workspace.yaml` | No |
 | `scripts/build.mjs` | Full | Yes — `scripts/build.mjs` | No |
 | `scripts/dev.mjs` | Full | Yes — `scripts/dev.mjs` | No |
