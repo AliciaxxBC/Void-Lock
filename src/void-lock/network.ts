@@ -1,0 +1,179 @@
+import { VOID_LOCK_LIMITS } from "./config";
+import { voidLockCheckCombination, voidLockPlace, voidLockUnlock, voidLockApplyUpdate } from "./actions";
+import { voidLockOnPacket, voidLockSendPacket, voidLockStartMessaging } from "./messaging";
+import { voidLockCanPutOn, voidLockHasKey, voidLockLockGroups } from "./registry";
+import { voidLockApplyPublicStorage, voidLockPublicStorage, voidLockSaveStorage, voidLockState } from "./storage";
+import { voidLockLogger } from "./logging";
+import { voidLockAppendLog } from "./log";
+import type { VoidLockUpdate } from "./updates";
+
+type Group = AssetGroupItemName;
+let started = false;
+
+function isGroup(value: unknown): value is Group {
+  return typeof value === "string" && /^[A-Z][A-Za-z0-9]{0,40}$/.test(value);
+}
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function findRoomCharacter(member: number): Character | null {
+  return ChatRoomCharacter?.find((character) => character.MemberNumber === member) ?? null;
+}
+
+export function voidLockBroadcastSnapshot(): void {
+  if (!ServerPlayerIsInChatRoom()) return;
+  voidLockSendPacket("snapshot", { snapshot: voidLockPublicStorage() });
+}
+
+export function voidLockSendPlaceRequest(wearer: Character, group: Group): void {
+  if (typeof wearer.MemberNumber !== "number") return;
+  voidLockSendPacket("request-lock", { group, target: wearer.MemberNumber }, wearer.MemberNumber);
+}
+
+export function voidLockSendUnlockRequest(wearer: Character, group: Group, combination?: string): void {
+  if (typeof wearer.MemberNumber !== "number") return;
+  voidLockSendPacket("request-unlock", { group, target: wearer.MemberNumber, combination }, wearer.MemberNumber);
+}
+
+export function voidLockSendUpdateRequest(wearer: Character, group: Group, update: VoidLockUpdate): void {
+  if (typeof wearer.MemberNumber !== "number") return;
+  voidLockSendPacket("request-update", { group, target: wearer.MemberNumber, update }, wearer.MemberNumber);
+}
+
+function respond(member: number, name: string, data: Record<string, unknown>): void {
+  voidLockSendPacket(name, data, member);
+}
+
+export function voidLockRegisterPackets(): void {
+  if (started) return;
+  started = true;
+  voidLockStartMessaging();
+
+  voidLockOnPacket<{ snapshot?: unknown }>("vl-snapshot", (data, sender) => {
+    if (isRecord(data?.snapshot)) voidLockApplyPublicStorage(sender, data.snapshot);
+  });
+
+  voidLockOnPacket<{ group?: unknown; target?: unknown }>("vl-request-lock", (data, sender) => {
+    if (data.target !== Player.MemberNumber || !isGroup(data.group)) return;
+    if (!voidLockCanPutOn(sender, Player)) {
+      respond(sender.MemberNumber!, "vl-lock-result", { group: data.group, ok: false, reason: "permission" });
+      return;
+    }
+    const ok = voidLockPlace(Player, data.group, sender);
+    respond(sender.MemberNumber!, "vl-lock-result", { group: data.group, ok, reason: ok ? "placed" : "denied" });
+    if (ok) voidLockBroadcastSnapshot();
+  });
+
+  voidLockOnPacket<{ group?: unknown; target?: unknown; combination?: unknown }>("vl-request-unlock", async (data, sender) => {
+    if (data.target !== Player.MemberNumber || !isGroup(data.group)) return;
+    let authorised = voidLockHasKey(data.group, sender, Player);
+    let result: "unlocked_key" | "unlocked_combination" = "unlocked_key";
+    if (!authorised && typeof data.combination === "string" && data.combination.length > 0) {
+      const check = await voidLockCheckCombination(data.group, sender.MemberNumber!, data.combination);
+      authorised = check === "ok";
+      result = "unlocked_combination";
+    }
+    if (!authorised) {
+      respond(sender.MemberNumber!, "vl-unlock-result", { group: data.group, ok: false, reason: "permission" });
+      return;
+    }
+    const ok = voidLockUnlock(Player, data.group, sender, result);
+    respond(sender.MemberNumber!, "vl-unlock-result", { group: data.group, ok, reason: ok ? "unlocked" : "blocked" });
+    if (ok) voidLockBroadcastSnapshot();
+  });
+
+  voidLockOnPacket<{ group?: unknown; target?: unknown; update?: unknown }>("vl-request-update", async (data, sender) => {
+    if (data.target !== Player.MemberNumber || !isGroup(data.group) || !isRecord(data.update)) return;
+    const ok = await voidLockApplyUpdate(Player, data.group, sender, data.update as VoidLockUpdate);
+    respond(sender.MemberNumber!, "vl-update-result", { group: data.group, ok });
+    if (ok) voidLockBroadcastSnapshot();
+  });
+
+  voidLockOnPacket<{ group?: unknown; target?: unknown; action?: unknown }>("vl-request-strict", (data, sender) => {
+    if (data.target !== Player.MemberNumber || (data.action !== "enable" && data.action !== "disable")) return;
+    const authorized = data.action === "enable"
+      ? voidLockState.allowStrictLock === true && voidLockHasAnyKey(sender)
+      : voidLockState.strictPermanent !== true && sender.MemberNumber === Player.MemberNumber;
+    if (!authorized) {
+      respond(sender.MemberNumber!, "vl-strict-result", { ok: false });
+      return;
+    }
+    if (data.action === "enable") {
+      voidLockState.strict = true;
+      voidLockState.strictSince = Date.now();
+      voidLockState.strictBy = sender.MemberNumber;
+      voidLockState.strictByName = CharacterNickname(sender);
+    } else {
+      delete voidLockState.strict;
+      delete voidLockState.strictSince;
+      delete voidLockState.strictBy;
+      delete voidLockState.strictByName;
+      delete voidLockState.strictLockedBy;
+      delete voidLockState.strictLockedByName;
+    }
+    voidLockState.enabled = true;
+    voidLockState.log = voidLockAppendLog(voidLockState.log, { kind: data.action === "enable" ? "strict_enabled" : "strict_disabled", by: sender.MemberNumber });
+    voidLockSaveStorage();
+    respond(sender.MemberNumber!, "vl-strict-result", { ok: true });
+    voidLockBroadcastSnapshot();
+  });
+
+  voidLockOnPacket<{ groups?: unknown }>("vl-request-ping", (_data, sender) => {
+    respond(sender.MemberNumber!, "vl-presence", {
+      enabled: voidLockState.enabled,
+      strict: voidLockState.strict === true,
+      locks: voidLockLockGroups(Player).length,
+      timestamp: Date.now()
+    });
+  });
+
+  voidLockOnPacket<{ group?: unknown; ok?: unknown; reason?: unknown }>("vl-lock-result", (data, sender) => {
+    if (!isGroup(data.group)) return;
+    voidLockLogger.info("Lock request " + (data.ok === true ? "accepted" : "refused") + " by " + CharacterNickname(sender) + " for " + data.group + ".");
+  });
+  voidLockOnPacket<{ group?: unknown; ok?: unknown }>("vl-unlock-result", (data, sender) => {
+    if (!isGroup(data.group)) return;
+    voidLockLogger.info("Unlock request " + (data.ok === true ? "accepted" : "refused") + " by " + CharacterNickname(sender) + ".");
+  });
+  voidLockOnPacket<{ group?: unknown; ok?: unknown }>("vl-update-result", (data, sender) => {
+    if (!isGroup(data.group)) return;
+    voidLockLogger.info("Configuration update " + (data.ok === true ? "accepted" : "refused") + " by " + CharacterNickname(sender) + ".");
+  });
+  voidLockOnPacket<{ ok?: unknown }>("vl-strict-result", (data, sender) => {
+    voidLockLogger.info("Strict-mode request " + (data.ok === true ? "accepted" : "refused") + " by " + CharacterNickname(sender) + ".");
+  });
+
+  const chatRoomSync = (globalThis as typeof globalThis & { ChatRoomSync?: (...args: unknown[]) => unknown }).ChatRoomSync;
+  if (typeof chatRoomSync === "function") {
+    // The SDK hook below is the supported path; this guard only records that the host function exists.
+    voidLockLogger.info("Room snapshot sync hook ready.");
+  }
+  if (typeof ServerPlayerIsInChatRoom === "function" && ServerPlayerIsInChatRoom()) voidLockBroadcastSnapshot();
+}
+
+function voidLockHasAnyKey(actor: Character): boolean {
+  return Object.keys(voidLockState.locks).some((group) => voidLockHasKey(group as Group, actor, Player));
+}
+
+export function voidLockStartRoomSync(): void {
+  voidLockRegisterPackets();
+  try {
+    voidLockHookRoomSync();
+  } catch (error) {
+    voidLockLogger.warn("Room sync hook could not be installed.", error);
+  }
+}
+
+function voidLockHookRoomSync(): void {
+  const { voidLockHook, VoidLockHookPriority } = roomHooks();
+  voidLockHook("ChatRoomSync", VoidLockHookPriority.OBSERVE, (args, next) => {
+    const result = next(args);
+    voidLockBroadcastSnapshot();
+    return result;
+  });
+}
+
+function roomHooks(): typeof import("./mod") {
+  return roomMod;
+}
+import * as roomMod from "./mod";
