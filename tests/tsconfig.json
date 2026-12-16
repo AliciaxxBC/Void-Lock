@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "noEmit": true, "types": ["node", "vitest/globals"] },
+  "include": ["../node_modules/bc-stubs/bc/**/*.d.ts", "./**/*.ts"]
+}
