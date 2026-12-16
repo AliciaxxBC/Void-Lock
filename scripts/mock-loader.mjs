@@ -112,7 +112,7 @@ assert.equal(nonceMock.calls.fetch.length, 1);
 assert.equal(nonceMock.calls.fetch[0].options.cache, "no-store");
 assert.ok(nonceMock.calls.logs.some((entry) => entry.includes("Build validated")));
 assert.ok(nonceMock.calls.logs.some((entry) => entry.some((part) => String(part).includes("CSP nonce found"))));
-assert.ok(nonceMock.calls.logs.some((entry) => entry.includes("Build script loaded")));
+assert.ok(nonceMock.calls.logs.some((entry) => entry.some((part) => String(part).includes("Build script loaded"))));
 
 const externalMock = await runMock();
 assert.equal(externalMock.calls.scripts.length, 1);
