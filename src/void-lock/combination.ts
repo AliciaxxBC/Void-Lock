@@ -5,6 +5,12 @@ const PBKDF2_ITERATIONS = 600_000;
 const encoder = new TextEncoder();
 const toHex = (bytes: Uint8Array) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
+}
+
 function fromHex(value: string): Uint8Array {
   if (!/^(?:[0-9a-f]{2})+$/i.test(value)) throw new Error("Invalid digest encoding");
   const out = new Uint8Array(value.length / 2);
@@ -31,7 +37,7 @@ export async function voidLockCreateCombination(type: VoidLockCombinationType, v
   const salt = cryptoApi.getRandomValues(new Uint8Array(16));
   const key = await cryptoApi.subtle.importKey("raw", encoder.encode(value), "PBKDF2", false, ["deriveBits"]);
   const bits = await cryptoApi.subtle.deriveBits(
-    { name: "PBKDF2", salt, iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
+    { name: "PBKDF2", salt: toArrayBuffer(salt), iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
     key,
     256
   );
@@ -45,7 +51,7 @@ export async function voidLockVerifyCombination(stored: VoidLockCombination, val
   try { salt = fromHex(stored.salt); expected = fromHex(stored.hash); } catch { return false; }
   const key = await cryptoApi.subtle.importKey("raw", encoder.encode(value), "PBKDF2", false, ["deriveBits"]);
   const bits = new Uint8Array(await cryptoApi.subtle.deriveBits(
-    { name: "PBKDF2", salt, iterations: stored.iterations, hash: "SHA-256" }, key, expected.length * 8
+    { name: "PBKDF2", salt: toArrayBuffer(salt), iterations: stored.iterations, hash: "SHA-256" }, key, expected.length * 8
   ));
   if (bits.length !== expected.length) return false;
   let difference = 0;
