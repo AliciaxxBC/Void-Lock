@@ -116,6 +116,9 @@ export function voidLockPublicStorage(): Record<string, unknown> {
     putMinimumRole: voidLockState.putMinimumRole,
     locks,
     synced: structuredClone(voidLockState.synced),
+    remoteEnabled: voidLockState.remoteEnabled,
+    remoteMinimumRole: voidLockState.remoteMinimumRole,
+    remoteMembers: [...voidLockState.remoteMembers],
     log: voidLockSanitizeLog(voidLockState.log),
     ...voidLockSanitizeStrict(voidLockState)
   };
