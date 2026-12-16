@@ -1,6 +1,6 @@
 import { voidLockRelationshipRank, type VoidLockRelationship } from "./roles";
 
-type CharacterLike = Character & { MemberNumber?: number };
+type CharacterLike = Character & { MemberNumber?: number; FriendList?: unknown; WhiteList?: unknown };
 
 function hasMember(list: unknown, member: number): boolean {
   return Array.isArray(list) && list.some((entry) =>
