@@ -258,3 +258,46 @@ export function voidLockStopEnforcement(): void {
   watchdog = null;
   started = false;
 }
+
+
+export function voidLockSetBaseLockInternal(
+  target: Character,
+  group: Group,
+  lock: NonNullable<VoidLockEntry["baseLock"]>,
+  actor: Character
+): boolean {
+  if (!target.IsPlayer() || !(VOID_LOCK_BASE_LOCKS as readonly string[]).includes(lock)) return false;
+  const item = InventoryGet(target, group);
+  if (!item) return false;
+  const old = item.Property?.LockedBy;
+  return internally(() => {
+    try {
+      voidLockUnmark(item);
+      InventoryUnlock(target, group);
+      InventoryLock(target, item, lock as AssetLockType, actor);
+      const current = InventoryGet(target, group);
+      if (!current || current.Property?.LockedBy !== lock) {
+        if (old && (VOID_LOCK_BASE_LOCKS as readonly string[]).includes(old)) {
+          InventoryLock(target, current ?? item, old as AssetLockType, actor);
+          const restored = InventoryGet(target, group);
+          if (restored) voidLockMark(restored);
+        }
+        return false;
+      }
+      voidLockMark(current);
+      return true;
+    } catch (error) {
+      voidLockLogger.error("Base lock swap failed for " + group + ".", error);
+      const current = InventoryGet(target, group);
+      if (current && old && (VOID_LOCK_BASE_LOCKS as readonly string[]).includes(old)) {
+        try {
+          InventoryLock(target, current, old as AssetLockType, actor);
+          voidLockMark(InventoryGet(target, group) ?? current);
+        } catch (restoreError) {
+          voidLockLogger.error("Failed to restore the prior base lock.", restoreError);
+        }
+      }
+      return false;
+    }
+  });
+}
