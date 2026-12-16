@@ -32,6 +32,7 @@ let currentPlayer: LoginPlayer | null = null;
 let currentMember: number | null = null;
 let currentSettings: Record<string, unknown> | null = null;
 let heartbeat: ReturnType<typeof setInterval> | null = null;
+let extensionMenuRegistered = false;
 let imageLoaded = false;
 let imageFailed = false;
 let loadedNoticeSession = "";
@@ -168,6 +169,8 @@ function diagnose(): DiagnosticReport {
   const hasRemoveHook = hooks.installed.includes("InventoryRemoveItems") || hooks.installed.includes("InventoryRemove");
   if (!hasRemoveHook) missing.push("InventoryRemoveItems/InventoryRemove");
 
+  const hookErrors = hooks.failed;
+  const hooksPass = missing.length === 0 && hookErrors.length === 0;
   const report: DiagnosticReport = {
     version: diagnosticStatus(!!VOID_LOCK_VERSION, VOID_LOCK_VERSION),
     "SDK registration": diagnosticStatus(voidLockAlreadyLoaded(), voidLockAlreadyLoaded()
@@ -183,8 +186,9 @@ function diagnose(): DiagnosticReport {
       inInventory ? "InventoryAvailable confirms VoidLock in ItemMisc." : "VoidLock is not currently available in the ItemMisc inventory."),
     "image loading": diagnosticStatus(imageLoaded && !imageFailed,
       imageLoaded ? "The embedded Void Lock SVG loaded." : imageFailed ? "The embedded image failed to load." : "The embedded image is still loading or has not been probed."),
-    hooks: diagnosticStatus(missing.length === 0,
-      missing.length === 0 ? hooks.installed.length + " required hooks are installed." : "Missing required hooks: " + missing.join(", ") + ". Installed: " + hooks.installed.join(", "))
+    hooks: diagnosticStatus(hooksPass,
+      hooksPass ? hooks.installed.length + " required hook names are installed." :
+        "Missing required hooks: " + (missing.join(", ") || "none") + ". Hook errors: " + (hookErrors.join("; ") || "none") + ". Installed: " + hooks.installed.join(", "))
   };
   console.table(report);
   console.info("[Void Lock] Diagnose result:", report);
@@ -203,13 +207,14 @@ async function setupPlayerSession(player: LoginPlayer): Promise<void> {
 
   if (!setup.storage) reportStep("storage", () => { voidLockLoadStorage(); });
   if (!setup.clock) reportStep("clock", () => { voidLockStartTrustedClock(); });
-  if (!setup.settings) reportStep("settings", () => { voidLockRegisterSettingsMenu(); });
+  if (extensionMenuRegistered) setup.settings = true;
+  else if (!setup.settings) reportStep("settings", () => { voidLockRegisterSettingsMenu(); extensionMenuRegistered = true; });
   if (!setup.commands) reportStep("commands", () => voidLockRegisterCommands());
   if (!setup.network) reportStep("network", () => voidLockStartRoomSync());
   // Re-run this idempotent installer each cycle so hooks that appear late can be installed.
   reportStep("enforcement", () => { voidLockStartEnforcement(); });
-  if (!setup.marker) reportStep("marker", () => { voidLockWriteStrictMarker(); });
-  if (!setup.save) reportStep("save", () => { voidLockSaveStorage(); });
+  if (setup.storage && !setup.marker) reportStep("marker", () => { voidLockWriteStrictMarker(); });
+  if (setup.storage && !setup.save) reportStep("save", () => { voidLockSaveStorage(); });
 
   const assetReady = await assetAttempt;
   if (assetReady && !setup.inventory) reportStep("inventory", () => { ensureInventoryAsset(player); });
@@ -223,7 +228,7 @@ async function setupPlayerSession(player: LoginPlayer): Promise<void> {
     }, VOID_LOCK_LIMITS.keyholderHeartbeatMs);
   }
 
-  const coreReady = setup.storage && setup.settings && setup.asset && setup.inventory &&
+  const coreReady = setup.storage && setup.clock && setup.settings && setup.asset && setup.inventory &&
     setup.commands && setup.network && setup.enforcement && setup.marker && setup.save;
   if (coreReady) showLoadedNotice(player);
 }

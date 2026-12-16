@@ -1,6 +1,6 @@
 # Void Lock — Development Progress
 
-**Tracker snapshot (2026-12-16):** 167 upstream paths inventoried; 67 read in full, 11 read partially, 2 binary/non-text assets, 87 not yet read. CI and Pages deployment now pass on main commit 1cc206f; live JavaScript is fetched and syntax-checked by the deployment job. No real Bondage Club client/headless-game test has been performed.
+**Tracker snapshot (2026-12-16):** 167 upstream paths inventoried; 67 read in full, 11 read partially, 2 binary/non-text assets, 87 not yet read. CI and Pages deployment pass on main; each deployment checks the exact main commit, live JavaScript size, syntax and identity marker. No real Bondage Club client/headless-game test has been performed.
 
 Started: 2026-12-16
 
@@ -73,7 +73,7 @@ Started: 2026-12-16
 | `src/features/padlock/antiCheat.ts` | Full | Broken/partial — initial command/item guards only | No |
 | `src/features/padlock/antiDeaf.ts` | Full | Broken/partial — `src/void-lock/anti-deaf.ts` and chat hook | No |
 | `src/features/padlock/asset.ts` | Partial | Broken/partial — `src/void-lock/asset.ts` and enforcement hook | No |
-| `src/features/padlock/bcx.ts` | Full | Not yet — BCX runtime adapter pending | No |
+| `src/features/padlock/bcx.ts` | Full | Missing — BCX runtime adapter pending | No |
 | `src/features/padlock/clock.ts` | Full | Broken/partial — `src/void-lock/clock.ts` and `trusted-clock.ts` | No |
 | `src/features/padlock/collarLock.ts` | Not yet | Missing | No |
 | `src/features/padlock/dlock.ts` | Not yet | Missing | No |
@@ -100,13 +100,13 @@ Started: 2026-12-16
 | `src/features/padlock/strict.ts` | Partial | Broken/partial — `src/void-lock/strict.ts` and network | No |
 | `src/features/padlock/strictMark.ts` | Full | Broken/partial — `src/void-lock/strict.ts` and storage marker | No |
 | `src/features/padlock/strictRemote.ts` | Full | Broken/partial — strict request handling in `src/void-lock/network.ts` | No |
-| `src/features/padlock/wce.ts` | Full | Not yet — WCE guard adapter pending | No |
+| `src/features/padlock/wce.ts` | Full | Missing — WCE guard adapter pending | No |
 | `src/features/padlock/worn.ts` | Not yet | Missing | No |
-| `src/features/remoteControl/index.ts` | Partial | Not yet — full remote editor/undo flow remains | No |
+| `src/features/remoteControl/index.ts` | Partial | Missing — full remote editor/undo flow remains | No |
 | `src/features/remoteControl/ownerLock.ts` | Full | Broken/partial — owner rules in `src/void-lock/owner-settings.ts` | No |
 | `src/features/remoteControl/padlockChanges.ts` | Full | Broken/partial — `src/void-lock/actions.ts` and `enforcement.ts` | No |
 | `src/features/remoteControl/state.ts` | Full | Broken/partial — `src/void-lock/storage.ts` and `snapshot.ts` | No |
-| `src/features/remoteControl/undo.ts` | Full | Not yet — remote undo protocol pending | No |
+| `src/features/remoteControl/undo.ts` | Full | Missing — remote undo protocol pending | No |
 | `src/features/telemetry.ts` | Not yet | Missing | No |
 | `src/i18n/index.ts` | Not yet | Missing | No |
 | `src/i18n/locales/cn.json` | Not yet | Missing | No |
@@ -260,8 +260,8 @@ Other written files: `src/index.ts`, `src/assets/void-lock.svg`, `tests/core/{ro
 
 ### Deployment
 
-- Main commit 1cc206f3885bd56a5042c9d8f44b6a279ddafd25 was deployed to GitHub Pages after the Pages source was set to GitHub Actions.
-- The deployment workflow fetched the live main.js, reported 78,190 bytes, ran node --check and confirmed the VOID_LOCK identity marker.
+- The Pages source was set to GitHub Actions. The deployment workflow uses the exact checked-out main commit as pages_build_version, then fetches the deployed main.js and checks its byte size, JavaScript syntax and VOID_LOCK identity marker.
+- The follow-up deployment for the runtime integration fixes passed: main.js was fetched at 85,266 bytes and passed node --check and the identity check.
 - This verifies publication of the bundle only. It does not verify game registration, visible inventory, lock dialogs or relocking in a real client.
 
 ### Causes found
