@@ -4,7 +4,7 @@ import { voidLockRegisterCommands } from "./commands";
 import { voidLockStartEnforcement } from "./enforcement";
 import { voidLockLogger } from "./logging";
 import { voidLockRegisterMod } from "./mod";
-import { voidLockStartRoomSync } from "./network";
+import { voidLockStartRoomSync, voidLockBroadcastSnapshot } from "./network";
 import { voidLockRegisterSettingsMenu } from "./ui";
 import { voidLockLoadStorage, voidLockSaveStorage, voidLockWriteStrictMarker } from "./storage";
 
@@ -50,7 +50,7 @@ async function initialize(): Promise<void> {
   setInterval(() => {
     if (typeof ServerPlayerIsInChatRoom === "function" && ServerPlayerIsInChatRoom()) {
       // The room-sync packet carries public settings only; combination hashes never leave the wearer.
-      import("./network").then((network) => network.voidLockBroadcastSnapshot());
+      voidLockBroadcastSnapshot();
     }
   }, VOID_LOCK_LIMITS.keyholderHeartbeatMs);
   voidLockLogger.info("Ready. Version " + VOID_LOCK_VERSION + ".");
