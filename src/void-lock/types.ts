@@ -118,6 +118,13 @@ export interface VoidLockStorage extends VoidLockStrictState {
   remoteMinimumRole: VoidLockRemoteRole;
   remoteMembers: number[];
   remoteUndoOff?: boolean;
+  lastSeen?: number;
+  settingsLockedBy?: number;
+  settingsLockedByName?: string;
+  padlocksEnabled?: boolean;
+  antiGarble?: boolean;
+  notifyOthers?: boolean;
+  remoteUndo?: boolean;
 }
 
 export function createVoidLockStorage(version: string): VoidLockStorage {
