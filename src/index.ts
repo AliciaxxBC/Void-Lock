@@ -7,6 +7,7 @@ import { voidLockRegisterMod } from "./void-lock/mod";
 import { voidLockStartRoomSync, voidLockBroadcastSnapshot } from "./void-lock/network";
 import { voidLockRegisterSettingsMenu } from "./void-lock/ui";
 import { voidLockLoadStorage, voidLockSaveStorage, voidLockWriteStrictMarker } from "./void-lock/storage";
+import { voidLockStartTrustedClock, voidLockTrackOnlineTime } from "./void-lock/clock";
 
 let bootstrapped = false;
 
@@ -35,6 +36,7 @@ function addInventoryAsset(): void {
 async function initialize(): Promise<void> {
   await waitForPlayer();
   voidLockLoadStorage();
+  voidLockStartTrustedClock();
   if (!(await voidLockRegisterAsset())) throw new Error("The Void Lock asset could not be registered.");
   try {
     addInventoryAsset();
@@ -50,6 +52,7 @@ async function initialize(): Promise<void> {
   setInterval(() => {
     if (typeof ServerPlayerIsInChatRoom === "function" && ServerPlayerIsInChatRoom()) {
       // The room-sync packet carries public settings only; combination hashes never leave the wearer.
+      voidLockTrackOnlineTime();
       voidLockBroadcastSnapshot();
     }
   }, VOID_LOCK_LIMITS.keyholderHeartbeatMs);
