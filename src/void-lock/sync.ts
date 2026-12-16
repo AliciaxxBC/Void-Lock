@@ -1,0 +1,31 @@
+import type { VoidLockEntry, VoidLockSyncConfig } from "./types";
+
+export function voidLockAssignSync(
+  locks: Record<string, VoidLockEntry>,
+  configs: readonly VoidLockSyncConfig[],
+  groups: readonly string[],
+  settings: Omit<VoidLockSyncConfig, "groups">
+): VoidLockSyncConfig[] {
+  const valid = [...new Set(groups)].filter((group) => Object.hasOwn(locks, group));
+  if (valid.length === 0) return [...configs];
+  const next = configs.map((config) => ({ ...config, groups: config.groups.filter((group) => !valid.includes(group)) }))
+    .filter((config) => config.groups.length > 0);
+  return [...next, { ...settings, groups: valid }];
+}
+
+export function voidLockDetachSync(configs: readonly VoidLockSyncConfig[], group: string): VoidLockSyncConfig[] {
+  return configs.map((config) => ({ ...config, groups: config.groups.filter((item) => item !== group) }))
+    .filter((config) => config.groups.length > 0);
+}
+
+export function voidLockPruneSync(configs: readonly VoidLockSyncConfig[], locks: Record<string, unknown>): VoidLockSyncConfig[] {
+  return configs.map((config) => ({ ...config, groups: config.groups.filter((group) => Object.hasOwn(locks, group)) }))
+    .filter((config) => config.groups.length > 0);
+}
+
+export function voidLockMaterializeSync(configs: readonly VoidLockSyncConfig[], group: string, entry: VoidLockEntry): VoidLockEntry {
+  const config = configs.find((candidate) => candidate.groups.includes(group));
+  if (!config) return entry;
+  const { groups: _groups, ...settings } = config;
+  return { ...settings, item: entry.item, owner: entry.owner, placedAt: entry.placedAt };
+}
