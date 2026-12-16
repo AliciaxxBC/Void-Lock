@@ -17,7 +17,7 @@ export function voidLockIsCombinationType(value: unknown): value is VoidLockComb
 }
 
 export function voidLockIsValidCombination(type: VoidLockCombinationType, value: string): boolean {
-  if (type === "pin") return /^\\d{6}$/.test(value);
+  if (type === "pin") return /^\d{6}$/.test(value);
   return value.length >= VOID_LOCK_LIMITS.passwordMin && value.length <= VOID_LOCK_LIMITS.passwordMax &&
     /^[a-zA-Z0-9!@#$%^&*]+$/.test(value);
 }
@@ -99,7 +99,7 @@ export function voidLockSanitizeAttempts(raw: unknown): Record<string, VoidLockA
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return {};
   const out: Record<string, VoidLockAttemptRecord> = {};
   for (const [member, value] of Object.entries(raw as Record<string, unknown>).slice(0, 500)) {
-    if (!/^\\d+$/.test(member) || typeof value !== "object" || value === null) continue;
+    if (!/^\d+$/.test(member) || typeof value !== "object" || value === null) continue;
     const v = value as Record<string, unknown>;
     if (Number.isInteger(v.failures) && typeof v.windowAt === "number" && Number.isFinite(v.windowAt) &&
         typeof v.blockedUntil === "number" && Number.isFinite(v.blockedUntil)) {
