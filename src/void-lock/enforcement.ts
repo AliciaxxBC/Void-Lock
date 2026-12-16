@@ -6,6 +6,7 @@ import { voidLockState, voidLockSaveStorage, voidLockStorageFor } from "./storag
 import { voidLockAppendLog } from "./log";
 import { voidLockCanPutOn, voidLockSaveItem } from "./registry";
 import { voidLockSendPacket } from "./messaging";
+import { voidLockGuardAccountUpdate } from "./account-guard";
 import { voidLockBlockedCommand, VOID_LOCK_STRICT_BLOCKED_COMMANDS } from "./command-rules";
 import type { VoidLockEntry, VoidLockSavedItem } from "./types";
 
@@ -208,6 +209,30 @@ function installChatCommandGuards(): void {
   });
 }
 
+function installAccountUpdateGuard(): void {
+  voidLockHookOptional("ServerAccountUpdate", VoidLockHookPriority.ADD, (args, next) => {
+    const extension = Player.ExtensionSettings as unknown as Record<string, unknown> | undefined;
+    const shared = (Player as Character & { OnlineSharedSettings?: Record<string, unknown> }).OnlineSharedSettings;
+    const saved = extension?.[VOID_LOCK_IDENTITY.storageKey];
+    const permanent = voidLockState.strictPermanent === true;
+    const result = voidLockGuardAccountUpdate(args[0], {
+      key: VOID_LOCK_IDENTITY.storageKey,
+      saved,
+      markKey: VOID_LOCK_IDENTITY.strictMarker,
+      permanent,
+      markValue: true
+    });
+    if (result.saveEdited || result.markDropped) {
+      voidLockLogger.warn("Preserved Void Lock settings during an account update.");
+      voidLockSaveStorage();
+    }
+    if (permanent && shared && shared[VOID_LOCK_IDENTITY.strictMarker] !== true) {
+      shared[VOID_LOCK_IDENTITY.strictMarker] = true;
+    }
+    return next(args);
+  });
+}
+
 function installSafewordProtection(): void {
   for (const functionName of ["ChatRoomSafewordRevert", "ChatRoomSafewordRelease"]) {
     voidLockHookOptional(functionName, VoidLockHookPriority.OBSERVE, (args, next) => {
@@ -316,6 +341,7 @@ export function voidLockStartEnforcement(): void {
   started = true;
   installVoidLockAssetHook();
   installItemGuards();
+  installAccountUpdateGuard();
   installChatCommandGuards();
   installSafewordProtection();
   watchdog = setInterval(() => {
