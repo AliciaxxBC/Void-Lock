@@ -45,7 +45,7 @@ export function voidLockSendBlockRequest(wearer: Character, kind: VoidLockBlockK
   if (typeof wearer.MemberNumber !== "number") return;
   voidLockSendPacket("request-block", { target: wearer.MemberNumber, kind, disabled }, wearer.MemberNumber);
 }
-export function voidLockSendStrictRequest(wearer: Character, action: "enable" | "disable" | "lock" | "unlock"): void {
+export function voidLockSendStrictRequest(wearer: Character, action: "enable" | "disable" | "lock" | "unlock" | "permanent"): void {
   if (typeof wearer.MemberNumber !== "number") return;
   voidLockSendPacket("request-strict", { target: wearer.MemberNumber, action }, wearer.MemberNumber);
 }
@@ -101,8 +101,8 @@ export function voidLockRegisterPackets(): void {
 
   voidLockOnPacket<{ target?: unknown; action?: unknown }>("vl-request-strict", (data, sender) => {
     if (data.target !== Player.MemberNumber ||
-      !["enable", "disable", "lock", "unlock"].includes(String(data.action))) return;
-    const action = data.action as "enable" | "disable" | "lock" | "unlock";
+      !["enable", "disable", "lock", "unlock", "permanent"].includes(String(data.action))) return;
+    const action = data.action as "enable" | "disable" | "lock" | "unlock" | "permanent";
     const keyholder = voidLockHasAnyKey(sender);
     let allowed = false;
     if (action === "enable") allowed = keyholder && voidLockState.allowStrictLock === true && !voidLockState.strict;
@@ -110,6 +110,8 @@ export function voidLockRegisterPackets(): void {
       voidLockState.strict === true && !voidLockState.strictPermanent && voidLockState.strictLockedBy === undefined;
     if (action === "unlock") allowed = keyholder && voidLockState.strictLockedBy === sender.MemberNumber &&
       !voidLockState.strictPermanent;
+    if (action === "permanent") allowed = Player.Ownership?.MemberNumber === sender.MemberNumber &&
+      voidLockState.strict === true && !voidLockState.strictPermanent;
     if (action === "disable") allowed = sender.Ownership?.MemberNumber === Player.MemberNumber &&
       !voidLockState.strictPermanent;
     if (!allowed) {
@@ -133,6 +135,9 @@ export function voidLockRegisterPackets(): void {
     } else if (action === "unlock") {
       delete voidLockState.strictLockedBy;
       delete voidLockState.strictLockedByName;
+    } else if (action === "permanent") {
+      voidLockState.strictPermanent = true;
+      voidLockWriteStrictMarker();
     } else {
       delete voidLockState.strict;
       delete voidLockState.strictSince;
