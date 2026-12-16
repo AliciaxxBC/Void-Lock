@@ -90,8 +90,12 @@ export class VoidLockAttemptLimiter {
       : { failures: 0, windowAt: now, blockedUntil: 0 };
     record.failures++;
     if (record.failures >= 5) {
-      const previousLock = previous && previous.blockedUntil > 0 ? Math.max(60_000, previous.blockedUntil - previous.windowAt) : 60_000;
-      const duration = Math.min(24 * 60 * 60_000, previousLock * 2);
+      const previousLock = previous && previous.blockedUntil > previous.windowAt
+        ? Math.max(60_000, previous.blockedUntil - previous.windowAt)
+        : 0;
+      const duration = previousLock === 0
+        ? 60_000
+        : Math.min(24 * 60 * 60_000, previousLock * 2);
       record.blockedUntil = now + duration;
       record.windowAt = now;
       record.failures = 0;
