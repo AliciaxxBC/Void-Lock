@@ -1,5 +1,13 @@
 import { VOID_LOCK_BASE_LOCKS, VOID_LOCK_LIMITS } from "./config";
-import type { VoidLockEntry, VoidLockProfile, VoidLockSavedItem, VoidLockSyncConfig, VoidLockCombinationType, VoidLockRole, VoidLockStorage } from "./types";
+import type {
+  VoidLockCombinationType,
+  VoidLockEntry,
+  VoidLockProfile,
+  VoidLockRole,
+  VoidLockSavedItem,
+  VoidLockStorage,
+  VoidLockSyncConfig
+} from "./types";
 import { voidLockSanitizeProfile } from "./profiles";
 
 const ROLES = ["public", "friend", "whitelist", "family", "lover", "owner"] as const;
@@ -8,12 +16,15 @@ const COMBINATION_TYPES = ["pin", "password"] as const;
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
+
 function safeInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
+
 function finitePositive(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value > 0;
 }
+
 function safeClone(value: unknown, maximum = 100_000): unknown {
   try {
     const json = JSON.stringify(value);
@@ -23,6 +34,7 @@ function safeClone(value: unknown, maximum = 100_000): unknown {
     return undefined;
   }
 }
+
 function sanitizeSavedItem(raw: unknown): VoidLockSavedItem | null {
   if (!record(raw) || typeof raw.name !== "string" || !raw.name.trim() || raw.name.length > 128) return null;
   const item: VoidLockSavedItem = { name: raw.name };
@@ -35,10 +47,14 @@ function sanitizeSavedItem(raw: unknown): VoidLockSavedItem | null {
   return item;
 }
 
-export function voidLockSanitizeEntry(raw: unknown, options: { allowCombination?: boolean } = {}): VoidLockEntry | null {
+export function voidLockSanitizeEntry(
+  raw: unknown,
+  options: { allowCombination?: boolean } = {}
+): VoidLockEntry | null {
   if (!record(raw) || !record(raw.item) || !safeInteger(raw.owner) || !finitePositive(raw.placedAt)) return null;
   const item = sanitizeSavedItem(raw.item);
   if (!item) return null;
+
   const entry: VoidLockEntry = { item, owner: raw.owner, placedAt: raw.placedAt };
   if (typeof raw.baseLock === "string" && (VOID_LOCK_BASE_LOCKS as readonly string[]).includes(raw.baseLock)) {
     entry.baseLock = raw.baseLock as VoidLockEntry["baseLock"];
@@ -50,16 +66,20 @@ export function voidLockSanitizeEntry(raw: unknown, options: { allowCombination?
     entry.memberNumbers = [...new Set(raw.memberNumbers.filter(safeInteger))].slice(0, VOID_LOCK_LIMITS.membersMax);
   }
   if (typeof raw.note === "string") entry.note = raw.note.slice(0, VOID_LOCK_LIMITS.noteMax);
-  for (const key of ["unlockTime"] as const) {
-    if (finitePositive(raw[key])) entry[key] = raw[key];
-  }
-  for (const key of ["onlineTimer", "removeOnTimer", "hideTimer", "lockOutfit", "opaque", "preventCheatButtons", "preventCheatCommands", "soleKey"] as const) {
+  if (finitePositive(raw.unlockTime)) entry.unlockTime = raw.unlockTime;
+
+  for (const key of [
+    "onlineTimer", "removeOnTimer", "hideTimer", "lockOutfit", "opaque",
+    "preventCheatButtons", "preventCheatCommands", "soleKey"
+  ] as const) {
     if (typeof raw[key] === "boolean") entry[key] = raw[key];
   }
+
   if (typeof raw.penaltyMinutes === "number" && Number.isInteger(raw.penaltyMinutes) &&
       raw.penaltyMinutes >= 0 && raw.penaltyMinutes <= VOID_LOCK_LIMITS.penaltyMaxMinutes) {
     entry.penaltyMinutes = raw.penaltyMinutes;
   }
+
   if (options.allowCombination && record(raw.combination) &&
       (COMBINATION_TYPES as readonly unknown[]).includes(raw.combination.type) &&
       typeof raw.combination.salt === "string" && /^[0-9a-f]{32}$/i.test(raw.combination.salt) &&
@@ -76,7 +96,10 @@ export function voidLockSanitizeEntry(raw: unknown, options: { allowCombination?
   return entry;
 }
 
-export function voidLockSanitizeLocks(raw: unknown, options: { allowCombination?: boolean } = {}): Record<string, VoidLockEntry> {
+export function voidLockSanitizeLocks(
+  raw: unknown,
+  options: { allowCombination?: boolean } = {}
+): Record<string, VoidLockEntry> {
   if (!record(raw)) return {};
   const result: Record<string, VoidLockEntry> = {};
   for (const [group, value] of Object.entries(raw).slice(0, VOID_LOCK_LIMITS.groupsMax)) {
@@ -92,16 +115,17 @@ export function voidLockSanitizeSynced(raw: unknown): VoidLockSyncConfig[] {
   const output: VoidLockSyncConfig[] = [];
   for (const config of raw.slice(0, VOID_LOCK_LIMITS.groupsMax)) {
     if (!record(config) || !Array.isArray(config.groups)) continue;
-    const groups = [...new Set(config.groups.filter((g): g is string =>
-      typeof g === "string" && /^[A-Z][A-Za-z0-9]{0,40}$/.test(g)
+    const groups = [...new Set(config.groups.filter((group): group is string =>
+      typeof group === "string" && /^[A-Z][A-Za-z0-9]{0,40}$/.test(group)
     ))].slice(0, VOID_LOCK_LIMITS.groupsMax);
     if (groups.length === 0) continue;
+
     const pseudoEntry = voidLockSanitizeEntry({
       item: { name: "VoidLockSyncRecord" },
       owner: 0,
       placedAt: 1,
       ...config
-    }, { allowCombination: true });
+    }, { allowCombination: false });
     if (!pseudoEntry) continue;
     const { item: _item, owner: _owner, placedAt: _placedAt, ...settings } = pseudoEntry;
     output.push({ ...settings, groups });
@@ -113,7 +137,11 @@ export function voidLockSanitizeProfiles(raw: unknown): VoidLockProfile[] {
   if (!Array.isArray(raw)) return [];
   return raw.slice(0, VOID_LOCK_LIMITS.profileMax).flatMap((value) => {
     const profile = voidLockSanitizeProfile(value);
-    return profile ? [profileexport function voidLockSanitizeBlockControls(raw: unknown): Partial<Pick<
+    return profile ? [profile] : [];
+  });
+}
+
+export function voidLockSanitizeBlockControls(raw: unknown): Partial<Pick<
   VoidLockStorage,
   "antiGarbleOff" | "antiDeafOff" | "bcxOff" | "antiGarbleRole" | "antiDeafRole" | "bcxRole" | "blockedBy"
 >> {
@@ -124,24 +152,24 @@ export function voidLockSanitizeProfiles(raw: unknown): VoidLockProfile[] {
   }
   const allowedRoles = ["public", "friend", "whitelist", "family", "lover", "owner"] as const;
   for (const key of ["antiGarbleRole", "antiDeafRole", "bcxRole"] as const) {
-    if (typeof raw[key] === "string" && allowedRoles.includes(raw[key] as typeof allowedRoles[number])) output[key] = raw[key];
+    if (typeof raw[key] === "string" && allowedRoles.includes(raw[key] as typeof allowedRoles[number])) {
+      output[key] = raw[key];
+    }
   }
   if (record(raw.blockedBy)) {
     const blockedBy: Record<string, { member: number; name?: string }> = {};
     for (const key of ["garble", "deaf", "bcx"] as const) {
       const item = raw.blockedBy[key];
-      if (!record(item) || typeof item.member !== "number" || !Number.isSafeInteger(item.member) || item.member < 0) continue;
+      if (!record(item) || !safeInteger(item.member)) continue;
       blockedBy[key] = { member: item.member };
       if (typeof item.name === "string") blockedBy[key]!.name = item.name.slice(0, 50);
     }
     output.blockedBy = blockedBy;
   }
-  return output as Partial<Pick<VoidLockStorage,
-    "antiGarbleOff" | "antiDeafOff" | "bcxOff" | "antiGarbleRole" | "antiDeafRole" | "bcxRole" | "blockedBy">>;
-}
-
-] : [];
-  });
+  return output as Partial<Pick<
+    VoidLockStorage,
+    "antiGarbleOff" | "antiDeafOff" | "bcxOff" | "antiGarbleRole" | "antiDeafRole" | "bcxRole" | "blockedBy"
+  >>;
 }
 
 export function voidLockSanitizePublicLocks(raw: unknown): Record<string, VoidLockEntry> {
