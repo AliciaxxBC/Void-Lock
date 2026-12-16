@@ -149,7 +149,7 @@ export function voidLockRegisterPackets(): void {
     voidLockState.enabled = true;
     voidLockState.log = voidLockAppendLog(voidLockState.log, {
       kind: action === "enable" ? "strict_enabled" : action === "disable" ? "strict_disabled" :
-        action === "lock" ? "strict_locked" : "strict_unlocked",
+        action === "lock" ? "strict_locked" : action === "permanent" ? "strict_permanent" : "strict_unlocked",
       by: sender.MemberNumber
     });
     voidLockSaveStorage();
