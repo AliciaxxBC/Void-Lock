@@ -7,6 +7,8 @@ import { voidLockSanitizeUpdate, type VoidLockUpdate, type VoidLockUpdateContext
 import { voidLockCreateCombination, voidLockVerifyCombination, VoidLockAttemptLimiter } from "./combination";
 import { voidLockPenalizedTime } from "./timers";
 import { voidLockState, voidLockSaveStorage, voidLockStorageFor } from "./storage";
+import { voidLockNow } from "./clock";
+import { voidLockSyncPatchFromUpdate } from "./sync";
 import type { VoidLockEntry, VoidLockStorage } from "./types";
 
 type Group = AssetGroupItemName;
