@@ -7,7 +7,7 @@ import { voidLockLogger } from "./logging";
 
 const monotonic = () => typeof performance !== "undefined" ? performance.now() : Date.now();
 export const voidLockClock = new VoidLockTrustedClock(monotonic);
-let started = false;
+let sampleInterval: ReturnType<typeof setInterval> | null = null;
 
 function readServerTime(): number | null {
   const values = globalThis as typeof globalThis & { ServerTime?: number | (() => number); CurrentTime?: number };
@@ -60,24 +60,25 @@ export function voidLockTrackOnlineTime(): number {
   return gap;
 }
 
-export function voidLockStartTrustedClock(): void {
-  if (started) return;
-  started = true;
+export function voidLockStartTrustedClock(): boolean {
   sample();
-  voidLockHookOptional("ServerInfo", VoidLockHookPriority.OBSERVE, (args, next) => {
+  const serverInfoHook = voidLockHookOptional("ServerInfo", VoidLockHookPriority.OBSERVE, (args, next) => {
     const result = next(args);
     sample(args[0]);
     voidLockTrackOnlineTime();
     return result;
   });
-  voidLockHookOptional("ChatRoomSync", VoidLockHookPriority.OBSERVE, (args, next) => {
+  const roomSyncHook = voidLockHookOptional("ChatRoomSync", VoidLockHookPriority.OBSERVE, (args, next) => {
     const result = next(args);
     sample();
     voidLockTrackOnlineTime();
     return result;
   });
-  setInterval(() => {
-    sample();
-    voidLockTrackOnlineTime();
-  }, 60_000);
+  if (!sampleInterval) {
+    sampleInterval = setInterval(() => {
+      sample();
+      voidLockTrackOnlineTime();
+    }, 60_000);
+  }
+  return serverInfoHook && roomSyncHook;
 }

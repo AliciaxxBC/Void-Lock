@@ -33,6 +33,7 @@ let currentMember: number | null = null;
 let currentSettings: Record<string, unknown> | null = null;
 let heartbeat: ReturnType<typeof setInterval> | null = null;
 let extensionMenuRegistered = false;
+let assetRegistrationAttempt: Promise<boolean> | null = null;
 let imageLoaded = false;
 let imageFailed = false;
 let loadedNoticeSession = "";
@@ -63,15 +64,25 @@ function reportStep(label: string, action: () => void | boolean): boolean {
 }
 
 async function reportAssetStep(): Promise<boolean> {
+  if (setup.asset) return true;
+  if (assetRegistrationAttempt) return assetRegistrationAttempt;
+  const attempt = (async (): Promise<boolean> => {
+    try {
+      const ready = await voidLockRegisterAsset(15_000);
+      if (!ready) throw new Error("Bondage Club has not exposed the ItemMisc asset group yet.");
+      setup.asset = true;
+      return true;
+    } catch (error) {
+      setup.asset = false;
+      voidLockLogger.error("Startup step failed: lock asset registration. It will be retried.", error);
+      return false;
+    }
+  })();
+  assetRegistrationAttempt = attempt;
   try {
-    const ready = await voidLockRegisterAsset(15_000);
-    if (!ready) throw new Error("Bondage Club has not exposed the ItemMisc asset group yet.");
-    setup.asset = true;
-    return true;
-  } catch (error) {
-    setup.asset = false;
-    voidLockLogger.error("Startup step failed: lock asset registration. It will be retried.", error);
-    return false;
+    return await attempt;
+  } finally {
+    if (assetRegistrationAttempt === attempt) assetRegistrationAttempt = null;
   }
 }
 
@@ -163,7 +174,8 @@ function diagnose(): DiagnosticReport {
     "ServerSend",
     "AssetBuildDescription",
     "ChatRoomSync",
-    "ServerAccountBeep"
+    "ServerAccountBeep",
+    "ServerInfo"
   ];
   const missing = requiredHooks.filter((name) => !hooks.installed.includes(name));
   const hasRemoveHook = hooks.installed.includes("InventoryRemoveItems") || hooks.installed.includes("InventoryRemove");
@@ -202,22 +214,27 @@ function exposeDiagnostics(): void {
   host.VoidLock = namespace;
 }
 
-async function setupPlayerSession(player: LoginPlayer): Promise<void> {
-  const assetAttempt = setup.asset ? Promise.resolve(true) : reportAssetStep();
-
-  if (!setup.storage) reportStep("storage", () => { voidLockLoadStorage(); });
-  if (!setup.clock) reportStep("clock", () => { voidLockStartTrustedClock(); });
+function setupGlobalFeatures(): void {
   if (extensionMenuRegistered) setup.settings = true;
-  else if (!setup.settings) reportStep("settings", () => { voidLockRegisterSettingsMenu(); extensionMenuRegistered = true; });
+  else if (!setup.settings) {
+    reportStep("settings", () => {
+      voidLockRegisterSettingsMenu();
+      extensionMenuRegistered = true;
+    });
+  }
+  reportStep("clock", () => voidLockStartTrustedClock());
   if (!setup.commands) reportStep("commands", () => voidLockRegisterCommands());
   if (!setup.network) reportStep("network", () => voidLockStartRoomSync());
-  // Re-run this idempotent installer each cycle so hooks that appear late can be installed.
+  // All hooks are installed before login. Missing late-game functions are retried.
   reportStep("enforcement", () => { voidLockStartEnforcement(); });
+  if (!setup.asset) void reportAssetStep();
+}
+
+async function setupPlayerSession(player: LoginPlayer): Promise<void> {
+  if (!setup.storage) reportStep("storage", () => { voidLockLoadStorage(); });
   if (setup.storage && !setup.marker) reportStep("marker", () => { voidLockWriteStrictMarker(); });
   if (setup.storage && !setup.save) reportStep("save", () => { voidLockSaveStorage(); });
-
-  const assetReady = await assetAttempt;
-  if (assetReady && !setup.inventory) reportStep("inventory", () => { ensureInventoryAsset(player); });
+  if (setup.asset && !setup.inventory) reportStep("inventory", () => { ensureInventoryAsset(player); });
 
   if (!heartbeat) {
     heartbeat = setInterval(() => {
@@ -265,12 +282,14 @@ async function lifecycle(): Promise<never> {
       }
     }
 
+    if (voidLockAlreadyLoaded()) setupGlobalFeatures();
+
     const player = loggedInPlayer();
     if (!player || !voidLockAlreadyLoaded()) {
       currentPlayer = null;
       currentMember = null;
       currentSettings = null;
-      for (const key of Object.keys(setup)) delete setup[key];
+      for (const key of ["storage", "inventory", "marker", "save"]) delete setup[key];
       await delay(500);
       continue;
     }
@@ -281,7 +300,7 @@ async function lifecycle(): Promise<never> {
       currentPlayer = player;
       currentMember = player.MemberNumber;
       currentSettings = player.ExtensionSettings;
-      for (const key of Object.keys(setup)) delete setup[key];
+      for (const key of ["storage", "inventory", "marker", "save"]) delete setup[key];
       loadedNoticeSession = "";
       voidLockLogger.info("Player login detected; initializing account-specific features for " + player.MemberNumber + ".");
     }
