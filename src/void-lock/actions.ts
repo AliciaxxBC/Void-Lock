@@ -49,7 +49,7 @@ export function voidLockPlace(wearer: CharacterLike, group: Group, actor: Charac
     InventoryLock(wearer, item, baseLock as AssetLockType, actor);
     const locked = InventoryGet(wearer, group);
     if (!locked?.Property?.LockedBy) return false;
-    locked.Property.VoidLock = true;
+    (locked.Property as NonNullable<Item["Property"]> & { VoidLock?: boolean }).VoidLock = true;
     const entry: VoidLockEntry = {
       item: saved,
       owner: member,
