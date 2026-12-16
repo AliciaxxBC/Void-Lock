@@ -1,6 +1,6 @@
 # Void Lock — Development Progress
 
-**Tracker snapshot (2026-12-16):** 161 upstream paths inventoried; 67 read in full, 12 read partially, 2 binary/non-text assets, 80 not yet read. The per-file verification column remains **No** until CI, collision and in-game checks pass.
+**Tracker snapshot (2026-12-16):** 167 upstream paths inventoried; 67 read in full, 11 read partially, 2 binary/non-text assets, 87 not yet read. The per-file verification column remains **No** until CI, collision and in-game checks pass.
 
 Started: 2026-12-16
 
