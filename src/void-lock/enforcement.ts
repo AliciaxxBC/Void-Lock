@@ -7,6 +7,7 @@ import { voidLockAppendLog } from "./log";
 import { voidLockCanPutOn, voidLockSaveItem } from "./registry";
 import { voidLockSendPacket } from "./messaging";
 import { voidLockGuardAccountUpdate } from "./account-guard";
+import { voidLockFilterSpeechOriginal } from "./anti-deaf";
 import { voidLockBlockedCommand, VOID_LOCK_STRICT_BLOCKED_COMMANDS } from "./command-rules";
 import type { VoidLockEntry, VoidLockSavedItem } from "./types";
 
@@ -209,6 +210,25 @@ function installChatCommandGuards(): void {
   });
 }
 
+function installSpeechFilter(): void {
+  voidLockHookOptional("ChatRoomMessage", VoidLockHookPriority.TOP, (args, next) => {
+    const raw = args[0];
+    if (typeof raw !== "object" || raw === null) return next(args);
+    const getDeafLevel = (Player as Character & { GetDeafLevel?: () => number }).GetDeafLevel;
+    const deafLevel = typeof getDeafLevel === "function" ? getDeafLevel.call(Player) : 0;
+    const filtered = voidLockFilterSpeechOriginal(raw as Record<string, unknown>, {
+      antiGarbleOff: voidLockState.antiGarbleOff === true,
+      antiDeafOff: voidLockState.antiDeafOff === true,
+      deafLevel
+    });
+    if (filtered.removed.length > 0) {
+      args[0] = filtered.message;
+      voidLockLogger.debug("Removed hidden original speech fields: " + filtered.removed.join(", "));
+    }
+    return next(args);
+  });
+}
+
 function installAccountUpdateGuard(): void {
   voidLockHookOptional("ServerAccountUpdate", VoidLockHookPriority.ADD, (args, next) => {
     const extension = Player.ExtensionSettings as unknown as Record<string, unknown> | undefined;
@@ -342,6 +362,7 @@ export function voidLockStartEnforcement(): void {
   installVoidLockAssetHook();
   installItemGuards();
   installAccountUpdateGuard();
+  installSpeechFilter();
   installChatCommandGuards();
   installSafewordProtection();
   watchdog = setInterval(() => {
