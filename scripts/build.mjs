@@ -1,5 +1,5 @@
 import { build } from "esbuild";
-import { mkdir, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const out = resolve("dist");
@@ -34,4 +34,5 @@ const page = [
   "</body></html>"
 ].join("\n");
 await writeFile(resolve(out, "index.html"), page);
+await copyFile("preview.html", resolve(out, "preview.html"));
 console.info("Void Lock bundle written to dist/main.js");
