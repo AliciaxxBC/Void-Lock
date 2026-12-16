@@ -4,6 +4,7 @@ import { voidLockRelationship } from "./relations";
 import { voidLockCanPutOn, voidLockCanUseBaseLock, voidLockGetSettings, voidLockHasKey, voidLockIsMarked, voidLockMark, voidLockRegisterItem, voidLockSaveItem, voidLockUnmark } from "./registry";
 import { voidLockSanitizeUpdate, type VoidLockUpdate, type VoidLockUpdateContext } from "./updates";
 import { voidLockCreateCombination, voidLockVerifyCombination, VoidLockAttemptLimiter } from "./combination";
+import { voidLockPenalizedTime } from "./timers";
 import { voidLockState, voidLockSaveStorage, voidLockStorageFor } from "./storage";
 import type { VoidLockEntry, VoidLockStorage } from "./types";
 
@@ -66,10 +67,10 @@ export function voidLockPlace(wearer: CharacterLike, group: Group, actor: Charac
   }
 }
 
-export function voidLockUnlock(wearer: CharacterLike, group: Group, actor: CharacterLike = Player, reason: "unlocked_key" | "unlocked_combination" | "unlocked_timer" = "unlocked_key"): boolean {
+export function voidLockUnlock(wearer: CharacterLike, group: Group, actor: CharacterLike = Player, reason: "unlocked_key" | "unlocked_combination" | "unlocked_timer" = "unlocked_key", combinationVerified = false): boolean {
   const entry = voidLockGetSettings(wearer, group);
   if (!entry || !InventoryGet(wearer, group)) return false;
-  if (!voidLockHasKey(group, actor, wearer)) return false;
+  if (!combinationVerified && !voidLockHasKey(group, actor, wearer)) return false;
   voidLockUnmark(InventoryGet(wearer, group));
   InventoryUnlock(wearer, group);
   const storage = voidLockStorageFor(wearer) as VoidLockStorage | null;
@@ -100,6 +101,10 @@ export async function voidLockCheckCombination(group: Group, member: number, val
     return "ok";
   }
   limit.recordFailure(member);
+  if (entry.penaltyMinutes && entry.penaltyMinutes > 0) {
+    entry.unlockTime = voidLockPenalizedTime(entry.unlockTime, entry.penaltyMinutes, Date.now());
+    log("penalty", group, member, String(entry.penaltyMinutes) + "m");
+  }
   log("wrong_combination", group, member);
   if (limit.isBlocked(member)) log("combination_lockout", group, member, String(Math.ceil(limit.blockedFor(member) / 60_000)) + "m");
   return "wrong";
