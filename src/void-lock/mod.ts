@@ -42,6 +42,18 @@ export function voidLockHook(name: string, priority: number, callback: HookCallb
   return api.hookFunction(name, priority, callback);
 }
 
+export function voidLockHookOptional(name: string, priority: number, callback: HookCallback): boolean {
+  const segments = name.split(".");
+  let target: unknown = globalThis;
+  for (const segment of segments) {
+    if (typeof target !== "object" || target === null) return false;
+    target = (target as Record<string, unknown>)[segment];
+  }
+  if (typeof target !== "function") return false;
+  voidLockHook(name, priority, callback);
+  return true;
+}
+
 export function voidLockCallOriginal(name: string, args: unknown[], context?: unknown): unknown {
   if (!api) throw new Error("Void Lock has not registered with the Mod SDK");
   return api.callOriginal(name, args, context);
