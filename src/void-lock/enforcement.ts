@@ -4,7 +4,7 @@ import { voidLockLogger } from "./logging";
 import { voidLockGetSettings, voidLockHasKey, voidLockIsMarked, voidLockMark, voidLockUnmark } from "./registry";
 import { voidLockState, voidLockSaveStorage, voidLockStorageFor } from "./storage";
 import { voidLockAppendLog } from "./log";
-import { voidLockCanPutOn, voidLockMark as markRegistryItem, voidLockSaveItem } from "./registry";
+import { voidLockCanPutOn, voidLockSaveItem } from "./registry";
 import { voidLockSendPacket } from "./messaging";
 import type { VoidLockEntry, VoidLockSavedItem } from "./types";
 
@@ -216,7 +216,7 @@ function installVoidLockAssetHook(): void {
     const actor = (args[3] as Character | undefined) ?? Player;
     const group = item?.Asset?.Group?.Name as Group | undefined;
     if (!target || !item || !group || !voidLockCanPutOn(actor, target)) return;
-    if (item.Property?.LockedBy || !target.MemberNumber || typeof actor.MemberNumber !== "number") return;
+    if (item.Property?.LockedBy || typeof target.MemberNumber !== "number" || typeof actor.MemberNumber !== "number") return;
     if (!target.IsPlayer()) {
       voidLockSendPacket("request-lock", { group, target: target.MemberNumber }, target.MemberNumber);
       return;
