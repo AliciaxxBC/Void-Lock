@@ -109,8 +109,8 @@ export function voidLockCanSetRole(actor: CharacterLike, wearer: CharacterLike, 
 
 export function voidLockCanUseBaseLock(actor: CharacterLike, wearer: CharacterLike, entry: VoidLockEntry, lock: NonNullable<VoidLockEntry["baseLock"]>): boolean {
   if (!(VOID_LOCK_BASE_LOCKS as readonly string[]).includes(lock)) return false;
-  if (actor.MemberNumber !== entry.owner && !voidLockIsOwner(wearer, actor)) return false;
-  if (lock === "LoversPadlock") return voidLockRelationship(wearer, actor).lover || voidLockIsOwner(wearer, actor);
-  if (lock === "OwnerPadlock") return voidLockIsOwner(wearer, actor);
+  if (actor.MemberNumber !== wearer.MemberNumber && actor.MemberNumber !== entry.owner && !voidLockIsOwner(wearer, actor)) return false;
+  if (lock === "LoversPadlock") return (Array.isArray(wearer.Lovership) && wearer.Lovership.length > 0) || voidLockRelationship(wearer, actor).lover || voidLockIsOwner(wearer, actor);
+  if (lock === "OwnerPadlock") return !!wearer.Ownership?.MemberNumber || voidLockIsOwner(wearer, actor);
   return true;
 }
