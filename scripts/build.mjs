@@ -32,6 +32,6 @@ const page = [
   "<p>A separate Bondage Club lock addon.</p>",
   '<p>Install with the <a style="color:#caa4ff" href="https://raw.githubusercontent.com/AliciaxxBC/Void-Lock/main/void-lock.user.js">Violentmonkey loader</a>.</p>',
   "</body></html>"
-].join("\\n");
+].join("\n");
 await writeFile(resolve(out, "index.html"), page);
 console.info("Void Lock bundle written to dist/main.js");
