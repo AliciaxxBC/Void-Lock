@@ -15,7 +15,7 @@ The room protocol is wearer-authoritative: remote clients request changes and th
 
 ## Current implementation map
 
-The loader now registers the Mod SDK before login; player settings, inventory and enforcement are initialized after login and rechecked after relog/reconnect. `VoidLock.diagnose()` reports live runtime checks from the game console. A successful Pages deployment verifies that the published JavaScript matches the deployed `main` commit; it is not a substitute for testing inside Bondage Club.
+The loader registers the Mod SDK, Extensions entry, lock asset and player-independent hooks before login. Player storage and inventory are initialized after login and retried after relog/reconnect. `VoidLock.diagnose()` reports live runtime checks from the game console. A successful Pages deployment verifies that the published JavaScript matches the deployed `main` commit; it is not a substitute for testing inside Bondage Club.
 
 | Area | Current location | State |
 |---|---|---|

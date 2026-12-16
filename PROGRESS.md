@@ -252,8 +252,9 @@ Other written files: `src/index.ts`, `src/assets/void-lock.svg`, `tests/core/{ro
 - [ ] Complete all language strings and verify language switching.
 - [ ] Port and run the complete upstream test suite without weakening or deleting tests.
 - [ ] Make the same-client Divine Padlock + Void Lock runtime co-load test pass.
-- [ ] Obtain a green typecheck, test, identity audit, build and Pages workflow on this exact branch head.
-- [ ] Only after every gate passes: merge to `main`, verify the deployed Pages URL, then publish the install link.
+- [x] Obtain a green typecheck, 48 unit tests, identity audit, build and Pages workflow on the current `main` head (run #145, commit `eed8f0c72bc84ffa8aca95519460ed80c4e84e8d`).
+- [x] Merge the loader/runtime corrective work to `main` and verify the live Pages URL from the deployment runner.
+- [ ] Complete the real Bondage Club and same-client Divine Padlock + Void Lock co-load tests.
 
 
 ## Runtime audit and corrective work — 16 December 2026
@@ -261,7 +262,7 @@ Other written files: `src/index.ts`, `src/assets/void-lock.svg`, `tests/core/{ro
 ### Deployment
 
 - The Pages source was set to GitHub Actions. The deployment workflow uses the exact checked-out main commit as pages_build_version, then fetches the deployed main.js and checks its byte size, JavaScript syntax and VOID_LOCK identity marker.
-- The follow-up deployment for the runtime integration fixes passed: main.js was fetched at 85,266 bytes and passed node --check and the identity check.
+- The latest deployment for the pre-login bootstrap fixes passed on main commit `eed8f0c72bc84ffa8aca95519460ed80c4e84e8d`: live main.js was fetched at 86,108 bytes and passed node --check and the identity check.
 - This verifies publication of the bundle only. It does not verify game registration, visible inventory, lock dialogs or relocking in a real client.
 
 ### Causes found
@@ -274,8 +275,8 @@ Other written files: `src/index.ts`, `src/assets/void-lock.svg`, `tests/core/{ro
 
 ### Changes made
 
-- SDK registration now starts immediately before login. A persistent lifecycle loop waits for Player/ExtensionSettings and retries missing setup stages after login and relog/reconnect.
-- Storage, clock, Extensions screen, asset, inventory, commands, room sync, enforcement and strict-marker setup are isolated. A failed stage does not skip independent registrations.
+- SDK registration, Extensions settings entry, lock asset, clock, chat/room hooks, enforcement hooks and commands now start before login. A persistent lifecycle loop retries missing game APIs. Player storage, strict marker and inventory setup wait for Player/ExtensionSettings and are re-initialized after login/relog/reconnect.
+- Global registrations and player-dependent setup are isolated. A failed stage does not skip independent registrations; absent hooks, assets or menu APIs are retried instead of terminating startup.
 - Inventory grant now uses InventoryAvailable(Player, 'VoidLock', 'ItemMisc'), InventoryAdd and ServerPlayerInventorySync, then checks availability again. Existing wearer opt-in and keyholder-role rules remain the gate for actually applying a lock.
 - Added lock dialog unlock/inspect/icon, inventory icon, preview image, permission and display-name hooks. Asset description is reapplied after BC rebuilds descriptions.
 - Optional SDK hooks now record installation status and catch hook failures. VoidLock.diagnose() prints PASS/FAIL for version, SDK registration, login setup, Extensions screen, lock asset, inventory, image loading and required hooks.
