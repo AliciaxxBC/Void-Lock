@@ -22,11 +22,9 @@ export function voidLockParsePenaltyInput(input: string): number | null {
 }
 
 export function voidLockPenalizedTime(unlockTime: number | undefined, minutes: number | undefined, now: number): number | undefined {
-  if (!minutes || minutes <= 0 || !Number.isFinite(now)) return unlockTime;
-  const from = typeof unlockTime === "number" && Number.isFinite(unlockTime)
-    ? Math.max(now, unlockTime)
-    : now;
-  return from + minutes * MINUTE;
+  if (typeof unlockTime !== "number" || !minutes || minutes <= 0 ||
+      !Number.isFinite(unlockTime) || !Number.isFinite(now) || unlockTime <= now) return unlockTime;
+  return unlockTime + minutes * MINUTE;
 }
 
 export function voidLockExpireAt(
