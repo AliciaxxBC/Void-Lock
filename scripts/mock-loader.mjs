@@ -4,7 +4,10 @@ import vm from "node:vm";
 
 const loaderPath = "void-lock.user.js";
 const loaderSource = await readFile(loaderPath, "utf8");
-const header = loaderSource.split("// ==/UserScript==")[1]?.split("// ==/UserScript==")[0] ?? "";
+const headerStart = loaderSource.indexOf("// ==UserScript==");
+const headerEnd = loaderSource.indexOf("// ==/UserScript==");
+assert.ok(headerStart >= 0 && headerEnd > headerStart, "userscript header boundary markers must exist");
+const header = loaderSource.slice(headerStart, headerEnd);
 assert.ok(header.includes("@include"), "userscript must include a URL matcher");
 assert.doesNotMatch(header, /@require\b/);
 
