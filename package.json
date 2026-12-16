@@ -11,9 +11,12 @@
     "build": "node ./scripts/build.mjs",
     "audit": "node ./scripts/identity-audit.mjs",
     "smoke": "node ./scripts/smoke.mjs",
-    "check": "pnpm typecheck && pnpm test && pnpm audit && pnpm build && pnpm smoke"
+    "check": "pnpm typecheck && pnpm test && pnpm audit && pnpm mock && pnpm build && pnpm smoke",
+    "mock": "node ./scripts/mock-loader.mjs"
   },
-  "dependencies": { "bondage-club-mod-sdk": "^1.2.0" },
+  "dependencies": {
+    "bondage-club-mod-sdk": "^1.2.0"
+  },
   "devDependencies": {
     "@types/node": "^22.15.0",
     "bc-stubs": "134.0.0",
