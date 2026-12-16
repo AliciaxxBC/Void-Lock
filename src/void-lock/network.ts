@@ -4,6 +4,7 @@ import { voidLockOnPacket, voidLockSendPacket, voidLockStartMessaging } from "./
 import { voidLockCanPutOn, voidLockHasKey, voidLockLockGroups } from "./registry";
 import { voidLockApplyPublicStorage, voidLockPublicStorage, voidLockSaveStorage, voidLockState } from "./storage";
 import { voidLockLogger } from "./logging";
+import { voidLockRelationship } from "./relations";
 import { voidLockAppendLog } from "./log";
 import { voidLockBlockDecision, voidLockSetBlockControl, type VoidLockBlockKind } from "./block-controls";
 import type { VoidLockUpdate } from "./updates";
