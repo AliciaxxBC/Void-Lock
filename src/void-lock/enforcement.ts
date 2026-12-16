@@ -235,7 +235,7 @@ function installSpeechFilter(): void {
 function installAccountUpdateGuard(): void {
   voidLockHookOptional("ServerAccountUpdate", VoidLockHookPriority.ADD, (args, next) => {
     const extension = Player.ExtensionSettings as unknown as Record<string, unknown> | undefined;
-    const shared = (Player as Character & { OnlineSharedSettings?: Record<string, unknown> }).OnlineSharedSettings;
+    const shared = (Player as unknown as Character & { OnlineSharedSettings?: Record<string, unknown> }).OnlineSharedSettings;
     const saved = extension?.[VOID_LOCK_IDENTITY.storageKey];
     const permanent = voidLockState.strictPermanent === true;
     const result = voidLockGuardAccountUpdate(args[0], {
