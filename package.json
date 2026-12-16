@@ -1,0 +1,27 @@
+{
+  "name": "void-lock",
+  "version": "0.1.0",
+  "private": false,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "packageManager": "pnpm@10.26.1",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tests/tsconfig.json",
+    "test": "vitest run",
+    "build": "node ./scripts/build.mjs",
+    "smoke": "node ./scripts/smoke.mjs",
+    "check": "pnpm run typecheck && pnpm run test && pnpm run identity-audit && pnpm run mock && pnpm run build && pnpm run smoke",
+    "mock": "node ./scripts/mock-loader.mjs",
+    "identity-audit": "node ./scripts/identity-audit.mjs"
+  },
+  "dependencies": {
+    "bondage-club-mod-sdk": "^1.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "bc-stubs": "134.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  }
+}
