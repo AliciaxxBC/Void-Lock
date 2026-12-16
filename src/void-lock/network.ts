@@ -2,7 +2,7 @@ import { VOID_LOCK_LIMITS } from "./config";
 import { voidLockCheckCombination, voidLockPlace, voidLockUnlock, voidLockApplyUpdate } from "./actions";
 import { voidLockOnPacket, voidLockSendPacket, voidLockStartMessaging } from "./messaging";
 import { voidLockCanPutOn, voidLockHasKey, voidLockLockGroups } from "./registry";
-import { voidLockApplyPublicStorage, voidLockPublicStorage, voidLockSaveStorage, voidLockState } from "./storage";
+import { voidLockApplyPublicStorage, voidLockPublicStorage, voidLockSaveStorage, voidLockState, voidLockWriteStrictMarker } from "./storage";
 import { voidLockLogger } from "./logging";
 import { voidLockRelationship } from "./relations";
 import { voidLockAppendLog } from "./log";
