@@ -4,7 +4,7 @@
 // @version      0.1.1
 // @description  Loads the latest Void Lock build for Bondage Club.
 // @author       AliciaxxBC
-// @include      /^https:\/\/(www\.)?(bondageprojects\.elementfx\.com|bondage-europe\.com|bondage-asia\.com|bondageeurope\.com)\/R[^/]*(?:\/.*)?$/
+// @include      /^https:\/\/(www\.)?(bondageprojects\.elementfx\.com|bondage-europe\.com|bondage-asia\.com|bondageeurope\.com)\/R[^/]*(?:\/.*)?(?:[?#].*)?$/
 // @exclude      *://*/changelog.html*
 // @run-at       document-end
 // @inject-into  page
