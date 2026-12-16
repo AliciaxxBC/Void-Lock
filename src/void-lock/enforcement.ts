@@ -6,6 +6,7 @@ import { voidLockState, voidLockSaveStorage, voidLockStorageFor } from "./storag
 import { voidLockAppendLog } from "./log";
 import { voidLockCanPutOn, voidLockSaveItem } from "./registry";
 import { voidLockSendPacket } from "./messaging";
+import { voidLockBlockedCommand, VOID_LOCK_STRICT_BLOCKED_COMMANDS } from "./command-rules";
 import type { VoidLockEntry, VoidLockSavedItem } from "./types";
 
 type Group = AssetGroupItemName;
@@ -177,6 +178,36 @@ function restoreWornState(snapshot: Record<string, VoidLockSavedItem>): void {
   });
 }
 
+function installChatCommandGuards(): void {
+  voidLockHookOptional("ChatRoomSendChat", VoidLockHookPriority.TOP, (args, next) => {
+    const raw = typeof args[0] === "string" ? args[0] :
+      typeof args[0] === "object" && args[0] !== null && typeof (args[0] as Record<string, unknown>).Content === "string"
+        ? (args[0] as Record<string, string>).Content : "";
+    if (!raw.startsWith("/")) return next(args);
+    const entries = Object.values(voidLockState.locks);
+    const hasLock = entries.length > 0;
+    const configured = entries.some(entry => entry.preventCheatCommands)
+      ? VOID_LOCK_STRICT_BLOCKED_COMMANDS : [];
+    const blocked = voidLockBlockedCommand(raw, configured, {
+      hasVoidLock: hasLock,
+      hasVoidLockItem: hasLock,
+      outfitLocked: entries.some(entry => entry.lockOutfit),
+      strict: voidLockState.strict === true,
+      canLeave: () => !voidLockState.strict
+    });
+    if (!blocked) return next(args);
+    voidLockLogger.warn("Blocked command " + blocked + " by Void Lock.");
+    voidLockState.log = voidLockAppendLog(voidLockState.log, {
+      kind: "blocked_command",
+      detail: blocked
+    });
+    voidLockSaveStorage();
+    const local = (globalThis as typeof globalThis & { ChatRoomSendLocal?: (text: string) => void }).ChatRoomSendLocal;
+    if (typeof local === "function") local("[Void Lock] This command is blocked by the active seal.");
+    return;
+  });
+}
+
 function installSafewordProtection(): void {
   for (const functionName of ["ChatRoomSafewordRevert", "ChatRoomSafewordRelease"]) {
     voidLockHookOptional(functionName, VoidLockHookPriority.OBSERVE, (args, next) => {
@@ -285,6 +316,7 @@ export function voidLockStartEnforcement(): void {
   started = true;
   installVoidLockAssetHook();
   installItemGuards();
+  installChatCommandGuards();
   installSafewordProtection();
   watchdog = setInterval(() => {
     if (typeof Player?.MemberNumber === "number") voidLockEnforcePlayer();
