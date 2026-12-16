@@ -14,6 +14,7 @@ import type { VoidLockEntry, VoidLockSavedItem } from "./types";
 
 type Group = AssetGroupItemName;
 let started = false;
+let lastAccountGuardLog = 0;
 let internalDepth = 0;
 let lastRestoreNotice = 0;
 let watchdog: ReturnType<typeof setInterval> | null = null;
@@ -244,7 +245,10 @@ function installAccountUpdateGuard(): void {
       markValue: true
     });
     if (result.saveEdited || result.markDropped) {
-      voidLockLogger.warn("Preserved Void Lock settings during an account update.");
+      if (Date.now() - lastAccountGuardLog > 60_000) {
+        voidLockLogger.warn("Preserved Void Lock settings during an account update.");
+        lastAccountGuardLog = Date.now();
+      }
       voidLockSaveStorage();
     }
     if (permanent && shared && shared[VOID_LOCK_IDENTITY.strictMarker] !== true) {
