@@ -26,6 +26,15 @@ export function voidLockPenalizedTime(unlockTime: number | undefined, minutes: n
   return unlockTime + minutes * MINUTE;
 }
 
+export function voidLockExpireAt(
+  entry: { unlockTime?: number; onlineTimer?: boolean },
+  now: number,
+  online: boolean
+): boolean {
+  if (typeof entry.unlockTime !== "number" || entry.unlockTime > now) return false;
+  return entry.onlineTimer !== true || online;
+}
+
 export function voidLockPauseOfflineTimers(configs: Iterable<VoidLockEntry>, lastSeen: number | undefined, now: number): number {
   if (lastSeen === undefined || now - lastSeen <= VOID_LOCK_OFFLINE_GRACE_MS) return 0;
   const gap = now - lastSeen;
