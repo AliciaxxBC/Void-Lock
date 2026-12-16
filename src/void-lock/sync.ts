@@ -1,4 +1,5 @@
-import type { VoidLockEntry, VoidLockSyncConfig, VoidLockUpdate } from "./types";
+import type { VoidLockEntry, VoidLockSyncConfig } from "./types";
+import type { VoidLockUpdate } from "./updates";
 
 export function voidLockAssignSync(
   locks: Record<string, VoidLockEntry>,
