@@ -74,39 +74,39 @@ Started: 2026-12-16
 | `src/features/padlock/antiDeaf.ts` | Full | Partial — `src/void-lock/anti-deaf.ts` and chat hook | No |
 | `src/features/padlock/asset.ts` | Partial | Partial — `src/void-lock/asset.ts` and enforcement hook | No |
 | `src/features/padlock/bcx.ts` | Full | Not yet — BCX runtime adapter pending | No |
-| `src/features/padlock/clock.ts` | Full | Partial — timer primitives only | No |
+| `src/features/padlock/clock.ts` | Full | Partial — `src/void-lock/clock.ts` and `trusted-clock.ts` | No |
 | `src/features/padlock/collarLock.ts` | Not yet | Not yet | No |
 | `src/features/padlock/dlock.ts` | Not yet | Not yet | No |
-| `src/features/padlock/dto.ts` | Full | Not yet | No |
+| `src/features/padlock/dto.ts` | Full | Partial — `src/void-lock/types.ts` and `sanitize.ts` | No |
 | `src/features/padlock/enforcement.ts` | Partial | Partial — `src/void-lock/enforcement.ts` | No |
 | `src/features/padlock/eventLog.ts` | Not yet | Not yet | No |
 | `src/features/padlock/guards.ts` | Full | Partial — `src/void-lock/enforcement.ts` | No |
 | `src/features/padlock/index.ts` | Not yet | Not yet | No |
-| `src/features/padlock/inspect.ts` | Full | Not yet | No |
+| `src/features/padlock/inspect.ts` | Full | Partial — `src/void-lock/item-utils.ts` | No |
 | `src/features/padlock/integration.ts` | Full | Partial — `src/void-lock/enforcement.ts` | No |
 | `src/features/padlock/keyholders.ts` | Full | Partial — `src/void-lock/registry.ts` and UI | No |
 | `src/features/padlock/lockItem.ts` | Partial | Partial — `src/void-lock/marker.ts`, `asset.ts`, `registry.ts` | No |
-| `src/features/padlock/marker.ts` | Full | Partial — src/void-lock/registry.ts | No |
-| `src/features/padlock/network.ts` | Full | Partial — src/void-lock/network.ts and messaging.ts | No |
+| `src/features/padlock/marker.ts` | Full | Partial — `src/void-lock/marker.ts`, marker hooks in `enforcement.ts` | No |
+| `src/features/padlock/network.ts` | Full | Partial — `src/void-lock/network.ts` and `messaging.ts` | No |
 | `src/features/padlock/onlineTimer.ts` | Full | Partial — `src/void-lock/timer-rules.ts` and `clock.ts` | No |
 | `src/features/padlock/ownerSettings.ts` | Full | Partial — `src/void-lock/owner-settings.ts` | No |
 | `src/features/padlock/penalty.ts` | Full | Partial — `src/void-lock/timer-rules.ts` and actions | No |
 | `src/features/padlock/receipts.ts` | Not yet | Not yet | No |
 | `src/features/padlock/registry.ts` | Partial | Partial — `src/void-lock/registry.ts` | No |
-| `src/features/padlock/relations.ts` | Full | Partial — src/void-lock/relations.ts | No |
+| `src/features/padlock/relations.ts` | Full | Partial — `src/void-lock/relations.ts` and `roles.ts` | No |
 | `src/features/padlock/roomBadge.ts` | Not yet | Not yet | No |
-| `src/features/padlock/safeword.ts` | Full | Partial — src/void-lock/enforcement.ts | No |
+| `src/features/padlock/safeword.ts` | Full | Partial — safeword pass-through and re-enforcement in `src/void-lock/enforcement.ts` | No |
 | `src/features/padlock/soleKey.ts` | Full | Partial — `src/void-lock/actions.ts` | No |
 | `src/features/padlock/strict.ts` | Partial | Partial — `src/void-lock/strict.ts` and network | No |
-| `src/features/padlock/strictMark.ts` | Full | Partial — src/void-lock/storage.ts | No |
-| `src/features/padlock/strictRemote.ts` | Full | Partial — src/void-lock/network.ts | No |
+| `src/features/padlock/strictMark.ts` | Full | Partial — `src/void-lock/strict.ts` and storage marker | No |
+| `src/features/padlock/strictRemote.ts` | Full | Partial — strict request handling in `src/void-lock/network.ts` | No |
 | `src/features/padlock/wce.ts` | Full | Not yet — WCE guard adapter pending | No |
 | `src/features/padlock/worn.ts` | Not yet | Not yet | No |
 | `src/features/remoteControl/index.ts` | Partial | Not yet — full remote editor/undo flow remains | No |
-| `src/features/remoteControl/ownerLock.ts` | Full | Not yet | No |
-| `src/features/remoteControl/padlockChanges.ts` | Full | Not yet | No |
-| `src/features/remoteControl/state.ts` | Full | Partial — remote fields in src/void-lock/types.ts | No |
-| `src/features/remoteControl/undo.ts` | Full | Not yet | No |
+| `src/features/remoteControl/ownerLock.ts` | Full | Partial — owner rules in `src/void-lock/owner-settings.ts` | No |
+| `src/features/remoteControl/padlockChanges.ts` | Full | Partial — `src/void-lock/actions.ts` and `enforcement.ts` | No |
+| `src/features/remoteControl/state.ts` | Full | Partial — `src/void-lock/storage.ts` and `snapshot.ts` | No |
+| `src/features/remoteControl/undo.ts` | Full | Not yet — remote undo protocol pending | No |
 | `src/features/telemetry.ts` | Not yet | Not yet | No |
 | `src/i18n/index.ts` | Not yet | Not yet | No |
 | `src/i18n/locales/cn.json` | Not yet | Not yet | No |
@@ -231,3 +231,26 @@ Other written files: `src/index.ts`, `src/assets/void-lock.svg`, `tests/core/{ro
 2. Finish upstream review and port the remaining lock, protection, remote control and i18n behaviours.
 3. Add upstream-derived regression tests and an actual bundle co-load integration test.
 4. Verify the Pages workflow; merge only if all required gates pass. Otherwise keep working on this branch and update this file.
+
+
+## Added Void Lock files on the feature branch
+
+| New file | Purpose | Current verification |
+|---|---|---|
+| `src/void-lock/clock.ts`, `trusted-clock.ts`, `timer-rules.ts` | Server clock, offline timer pause, expiry and penalty rules | Unit tests authored; game hook unverified |
+| `src/void-lock/marker.ts` | Custom item-marker serialization helpers | Unit tests authored; native hook unverified |
+| `src/void-lock/block-controls.ts`, `anti-deaf.ts` | Block policy, consent roles and incoming speech filter | Unit tests authored; BCX adapter incomplete |
+| `src/void-lock/remote-lock.ts`, `owner-settings.ts`, `account-guard.ts` | Remote permission and settings-preservation rules | Unit tests partial; live synchronization unverified |
+| `src/void-lock/i18n.ts`, `notifications.ts` | Initial locale labels and local notices | 14 locale label sets; full screen translation incomplete |
+| `preview.html` | Responsive visual preview for the main addon screens | Static browser preview only |
+
+## Explicit remaining gates
+
+- [ ] Complete the full upstream file-by-file read; the table marks all remaining paths.
+- [ ] Finish BCX and WCE-specific enforcement adapters.
+- [ ] Finish remote wardrobe edit/undo protocol and automatic sync-group propagation.
+- [ ] Complete all language strings and verify language switching.
+- [ ] Port and run the complete upstream test suite without weakening or deleting tests.
+- [ ] Make the same-client Divine Padlock + Void Lock runtime co-load test pass.
+- [ ] Obtain a green typecheck, test, identity audit, build and Pages workflow on this exact branch head.
+- [ ] Only after every gate passes: merge to `main`, verify the deployed Pages URL, then publish the install link.
