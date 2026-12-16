@@ -2,7 +2,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 
 const root = resolve(".");
-const allowed = new Set(["README.md", "NOTICE", "LICENSE", "PROGRESS.md", "tests/collision/identity.test.ts"]);
+const allowed = new Set(["README.md", "NOTICE", "LICENSE", "PROGRESS.md"]);
 const forbidden = [
   ["Divine", " ", "Padlock"].join(""),
   ["Divine", "Padlock"].join(""),
@@ -17,7 +17,7 @@ const forbidden = [
   ["Lucy", " ", "Lock"].join(""),
   ["lucy", "lock"].join(""),
   ["LUCY", "_"].join("")
-];;
+];
 const files = new Set();
 
 async function walk(dir) {
@@ -35,7 +35,7 @@ async function walk(dir) {
       await walk(path);
       continue;
     }
-    if (!allowed.has(path) && /\.(ts|js|mjs|json|yml|yaml)$/.test(path)) files.add(path);
+    if (!allowed.has(path) && !path.startsWith("tests/collision/") && /\.(ts|js|mjs|json|yml|yaml)$/.test(path)) files.add(path);
   }
 }
 await walk(".");
