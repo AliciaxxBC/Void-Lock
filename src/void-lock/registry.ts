@@ -26,16 +26,16 @@ export function voidLockGetSettings(target: CharacterLike, group: Group): VoidLo
 }
 
 export function voidLockIsMarked(item: Item | null | undefined): boolean {
-  return item?.Property?.VoidLock === true;
+  return (item?.Property as (NonNullable<Item["Property"]> & { VoidLock?: boolean }) | undefined)?.VoidLock === true;
 }
 
 export function voidLockMark(item: Item): void {
   item.Property ??= {};
-  item.Property.VoidLock = true;
+  (item.Property as NonNullable<Item["Property"]> & { VoidLock?: boolean }).VoidLock = true;
 }
 
 export function voidLockUnmark(item: Item | null | undefined): void {
-  if (item?.Property) delete item.Property.VoidLock;
+  if (item?.Property) delete (item.Property as NonNullable<Item["Property"]> & { VoidLock?: boolean }).VoidLock;
 }
 
 export function voidLockIsLockedItem(item: Item | null | undefined, target?: CharacterLike): boolean {
