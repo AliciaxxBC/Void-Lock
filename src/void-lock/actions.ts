@@ -126,7 +126,7 @@ export async function voidLockApplyUpdate(
     strict: storage.strict === true,
     current: { baseLock: entry.baseLock, minimumRole: entry.minimumRole, soleKey: entry.soleKey },
     self: actor.MemberNumber === wearer.MemberNumber,
-    placer: actor.MemberNumber === entry.owner,
+    placer: actor.MemberNumber === entry.owner || actor.MemberNumber === wearer.MemberNumber,
     owner: relation.owner,
     loverPair: relation.lover,
     hasLovers: relation.lover,
