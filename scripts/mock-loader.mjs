@@ -111,13 +111,13 @@ assert.equal(nonceMock.calls.scripts[0].nonce, "mock-nonce-123");
 assert.equal(nonceMock.calls.fetch.length, 1);
 assert.equal(nonceMock.calls.fetch[0].options.cache, "no-store");
 assert.ok(nonceMock.calls.logs.some((entry) => entry.includes("Build validated")));
-assert.ok(nonceMock.calls.logs.some((entry) => entry.includes("CSP nonce found")));
+assert.ok(nonceMock.calls.logs.some((entry) => entry.some((part) => String(part).includes("CSP nonce found"))));
 assert.ok(nonceMock.calls.logs.some((entry) => entry.includes("Build script loaded")));
 
 const externalMock = await runMock();
 assert.equal(externalMock.calls.scripts.length, 1);
 assert.match(externalMock.calls.scripts[0].src, /^https:\/\/aliciaxxbc\.github\.io\/Void-Lock\/main\.js\?fresh=/);
-assert.ok(externalMock.calls.logs.some((entry) => entry.includes("No CSP nonce found")));
+assert.ok(externalMock.calls.logs.some((entry) => entry.some((part) => String(part).includes("No CSP nonce found"))));
 
 const shortMock = await runMock({ responseSource: "too short" });
 assert.equal(shortMock.calls.scripts.length, 0, "an undersized build must never execute");
