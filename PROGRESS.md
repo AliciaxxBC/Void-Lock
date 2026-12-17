@@ -286,3 +286,18 @@ Other written files: `src/index.ts`, `src/assets/void-lock.svg`, `tests/core/{ro
 
 - No real Bondage Club client or headless Bondage Club runtime was available in this task. The source and CI changes cannot certify game UI or lock enforcement until the in-game diagnostic and lock tests are run.
 - The full Divine Padlock feature set is not complete. Use the per-file table above: Working means source counterpart present, Broken/partial means incomplete parity, Missing means not yet implemented. In particular BCX and WCE adapters, full anti-cheat/anti-deaf parity, complete remote wardrobe edit/undo flow, full profile/editor actions, complete translations, room badge, telemetry, release alerts and upstream test coverage remain incomplete or absent.
+
+
+## Keyholder request flow — staged implementation
+
+### Stage 1 — remote Lock Info and single-key consent request
+- **Status:** Source implementation and branch CI checks passed. Real Bondage Club verification remains outstanding.
+- Added a Void Lock Lock Info view opened by Bondage Club's built-in item inspection action. When inspecting another wearer, the view requests the wearer's current lock data over Void Lock's own request/response transport; it does not depend on a stale room snapshot.
+- The single-key request is only available to the original lock placer recorded in that lock's `owner` field. On the wearer, the request sender is taken from the hidden-message transport's verified sender context, checked against the actual in-room Character and revalidated after the consent dialog. Client-supplied member numbers are not used as authority.
+- The wearer receives a named Accept/Decline prompt explaining the access change. Dismissal, Escape, timeout (20 seconds), a busy prompt, relog, or a request that becomes invalid is treated as decline. Pending/accepted/declined state and the request actor are saved on that individual lock.
+- Lock Manager displays the request and current grant status. Keyholder state is excluded from reusable profiles and sync groups so it cannot silently transfer to other locks.
+- Removed the old generic remote update path that could set `soleKey` without using this consent flow.
+- Added pure eligibility, target, request-expiry and key-identity tests in `tests/core/keyholder-rules.test.ts`.
+- **Verification:** GitHub Actions run [#154](https://github.com/AliciaxxBC/Void-Lock/actions/runs/49967207934), commit `7f7df4f6435e56fbeee8655e7c5e1fec55641e8b`, completed successfully: TypeScript source/test checks; 17 test files and 52 tests passed; identity audit (70 files); mock loader checks; 112.8 KB browser bundle build; smoke check.
+- **Not tested in the real game:** actual Inspect Lock menu invocation, two-account sender identity, prompt rendering/focus, response delivery, timeout while the wearer remains online, disconnect/relog and co-load with Divine Padlock.
+- **Next stage:** enforce the recorded `soleKeyHolder` identity consistently through native lock properties, unlock checks, combination checks and every restoration/relock path. Add Owner/wearer/relationship denial tests before advancing to per-lock Strict Mode.
