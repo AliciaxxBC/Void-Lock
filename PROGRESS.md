@@ -345,6 +345,11 @@ Stages 2–5 remain intentionally unstarted until stage 1's CI run is checked. V
 
 ### Stage 3 — Per-lock Strict Mode
 
+<badge>Completed</badge>
+
+- Implementation commit: `1c43bf073701a9d7152955a63e700c33c5acaf9b`.
+- Actions run #161: passed all verification steps.
+
 - [x] Add an independently stored `strict` flag per lock; keep the existing character-wide Strict Mode separate.
 - [x] Add a per-lock Strict Mode toggle to that lock's settings screen.
 - [x] Only the recorded holder can unlock or remove a strict lock; combination-code unlock is disabled for that lock.
@@ -352,7 +357,7 @@ Stages 2–5 remain intentionally unstarted until stage 1's CI run is checked. V
 - [x] Remote holder requests for per-lock Strict Mode are accepted only from the recorded holder and require wearer-side confirmation.
 - [x] Per-lock strict state is preserved in snapshots, but excluded from multi-lock settings sync so changing one lock does not silently change other locks.
 - [x] Fix local lock-settings saving to apply on the wearer instead of sending a self-addressed packet that the messaging layer correctly ignores.
-- [ ] GitHub Actions validation: pending.
+- [x] GitHub Actions validation passed on commit `1c43bf073701a9d7152955a63e700c33c5acaf9b` (run #161).
 - [ ] Real Bondage Club client verification: pending.
 
 ### Remaining requested stages
