@@ -7,7 +7,7 @@ import { voidLockLogger } from "./logging";
 import { voidLockRelationship } from "./relations";
 import { voidLockAppendLog } from "./log";
 import { voidLockPromptSingleKey } from "./consent";
-import { voidLockCanGrantSingleKey, voidLockGrantSingleKey } from "./sole-key";
+import { voidLockCanGrantSingleKey, voidLockGrantSingleKey, voidLockHolderMember, voidLockSoleKeyAllowsCombination } from "./sole-key";
 import { voidLockBlockDecision, voidLockGetBlockMinimumRole, voidLockSetBlockControl, type VoidLockBlockKind } from "./block-controls";
 import type { VoidLockUpdate } from "./updates";
 
@@ -120,7 +120,7 @@ export function voidLockRegisterPackets(): void {
     const item = InventoryGet(Player, group);
     if (item) {
       item.Property ??= {};
-      item.Property.LockMemberNumber = sender.memberNumber;
+      item.Property.LockMemberNumber = voidLockHolderMember(latest);
     }
     voidLockState.log = voidLockAppendLog(voidLockState.log, {
       kind: "config_changed", group, by: sender.memberNumber, detail: "single key granted"
@@ -150,7 +150,8 @@ export function voidLockRegisterPackets(): void {
     if (data.target !== Player.MemberNumber || !isGroup(data.group)) return;
     let authorised = voidLockHasKey(data.group, sender, Player);
     let result: "unlocked_key" | "unlocked_combination" = "unlocked_key";
-    if (!authorised && typeof data.combination === "string" && data.combination.length > 0) {
+    if (!authorised && voidLockSoleKeyAllowsCombination(voidLockState.locks[data.group]!) &&
+        typeof data.combination === "string" && data.combination.length > 0) {
       const check = await voidLockCheckCombination(data.group, sender.MemberNumber!, data.combination);
       authorised = check === "ok";
       result = "unlocked_combination";

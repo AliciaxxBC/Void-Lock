@@ -4,6 +4,7 @@ import { voidLockCanHoldKey, voidLockCanPut, voidLockRelationshipRank } from "./
 import { voidLockRelationship, voidLockIsOwner } from "./relations";
 import { voidLockMaterializeSync, voidLockPruneSync } from "./sync";
 import { voidLockState, voidLockStorageFor } from "./storage";
+import { voidLockHolderMember, voidLockSoleKeyAllowsUnlock } from "./sole-key";
 
 type Group = AssetGroupItemName;
 type CharacterLike = Character & { VoidLock?: unknown };
@@ -88,10 +89,11 @@ export function voidLockHasKey(group: Group, actor: CharacterLike, wearer: Chara
   if (typeof actor.MemberNumber !== "number" || actor.CanInteract?.() === false) return false;
   const entry = voidLockGetSettings(wearer, group);
   if (!entry) return false;
+  // In sole-key mode the recorded holder is the only key. Relationship rank and owner status do not bypass it.
+  if (entry.soleKey === true) return voidLockSoleKeyAllowsUnlock(entry, actor.MemberNumber);
   if (actor.MemberNumber === wearer.MemberNumber && entry.owner === actor.MemberNumber) return voidLockSelfSetupEndsAt(wearer, group) !== null;
   const relation = voidLockRelationship(wearer, actor);
-  if (entry.soleKey && entry.owner !== wearer.MemberNumber) return actor.MemberNumber === entry.owner || voidLockIsOwner(wearer, actor);
-  if (actor.MemberNumber === entry.owner || entry.memberNumbers?.includes(actor.MemberNumber)) return true;
+  if (actor.MemberNumber === voidLockHolderMember(entry) || entry.memberNumbers?.includes(actor.MemberNumber)) return true;
   return voidLockCanHoldKey(entry.minimumRole, relation);
 }
 

@@ -10,6 +10,7 @@ import { voidLockState, voidLockSaveStorage, voidLockStorageFor } from "./storag
 import { voidLockNow } from "./clock";
 import { voidLockSyncPatchFromUpdate } from "./sync";
 import type { VoidLockEntry, VoidLockStorage } from "./types";
+import { voidLockHolderMember, voidLockSoleKeyAllowsUnlock } from "./sole-key";
 
 type Group = AssetGroupItemName;
 type CharacterLike = Character;
@@ -73,7 +74,10 @@ export function voidLockPlace(wearer: CharacterLike, group: Group, actor: Charac
 export function voidLockUnlock(wearer: CharacterLike, group: Group, actor: CharacterLike = Player, reason: "unlocked_key" | "unlocked_combination" | "unlocked_timer" = "unlocked_key", combinationVerified = false): boolean {
   const entry = voidLockGetSettings(wearer, group);
   if (!entry || !InventoryGet(wearer, group)) return false;
-  if (!combinationVerified && !voidLockHasKey(group, actor, wearer)) return false;
+  const hasKey = voidLockHasKey(group, actor, wearer);
+  if (entry.soleKey === true) {
+    if (!voidLockSoleKeyAllowsUnlock(entry, actor.MemberNumber) || !hasKey) return false;
+  } else if (!combinationVerified && !hasKey) return false;
   voidLockUnmark(InventoryGet(wearer, group));
   InventoryUnlock(wearer, group);
   const storage = voidLockStorageFor(wearer) as VoidLockStorage | null;
@@ -95,7 +99,7 @@ export async function voidLockSetCombination(group: Group, type: "pin" | "passwo
 
 export async function voidLockCheckCombination(group: Group, member: number, value: string): Promise<"ok" | "wrong" | "blocked" | "none"> {
   const entry = voidLockState.locks[group];
-  if (!entry?.combination) return "none";
+  if (!entry?.combination || entry.soleKey === true) return "none";
   const limit = attemptLimiter();
   if (limit.isBlocked(member)) return "blocked";
   const valid = await voidLockVerifyCombination(entry.combination, value);
@@ -192,7 +196,7 @@ function voidLockCanSetVoidRole(wearer: CharacterLike, actor: CharacterLike, rol
 
 export function voidLockCanUnlockByCombination(wearer: CharacterLike, group: Group, member: number): boolean {
   const entry = voidLockGetSettings(wearer, group);
-  return !!entry?.combination && !attemptLimiter().isBlocked(member);
+  return !!entry?.combination && entry.soleKey !== true && !attemptLimiter().isBlocked(member);
 }
 
 export function voidLockBaseLocks(): readonly string[] {

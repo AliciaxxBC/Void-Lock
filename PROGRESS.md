@@ -317,3 +317,20 @@ Other written files: `src/index.ts`, `src/assets/void-lock.svg`, `tests/core/{ro
 Stages 2–5 remain intentionally unstarted until stage 1's CI run is checked. Void Lock remains separately namespaced and does not import or modify Divine Padlock runtime state.
 
 - Initial stage 1 Actions run #157 failed at typecheck in `src/void-lock/inspect.ts`; fixed in `0b43e762537253c3775d5cb59388d9d42f003963`. Rerun #158 passed all automated gates.
+
+
+### Stage 2 — Sole-key identity and unlock enforcement
+
+- [x] Define `entry.owner` as the single canonical holder identity via `voidLockHolderMember`.
+- [x] In sole-key mode, only the canonical holder passes key authorization; wearer, relationship-owner status, and extra member-number grants do not bypass it.
+- [x] Combination-code fallback is disabled for sole-key locks; the holder uses the holder-key path.
+- [x] Lock restoration stamps `LockMemberNumber` from the same canonical holder identity.
+- [x] Added regression tests for holder identity, non-holder denial and combination bypass denial.
+- [ ] GitHub Actions validation: pending.
+- [ ] Real Bondage Club client verification: pending.
+
+### Remaining requested stages
+
+- [ ] Stage 3 — Per-lock Strict Mode with wearer-side enforcement.
+- [ ] Stage 4 — Holder locking of Strict Mode while holding the only key, then permanent Strict Mode with a second confirmation.
+- [ ] Stage 5 — Safeword clears lock and strict state, with regression coverage for both existing release hooks.

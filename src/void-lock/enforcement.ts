@@ -13,6 +13,7 @@ import { voidLockFilterSpeechOriginal } from "./anti-deaf";
 import { voidLockDeserializeMarker, voidLockSerializeMarker } from "./marker";
 import { voidLockBlockedCommand, VOID_LOCK_STRICT_BLOCKED_COMMANDS } from "./command-rules";
 import type { VoidLockEntry, VoidLockSavedItem } from "./types";
+import { voidLockHolderMember } from "./sole-key";
 
 type Group = AssetGroupItemName;
 let started = false;
@@ -64,7 +65,7 @@ function buildOriginal(group: Group, saved: VoidLockSavedItem): Item | null {
 function stampLock(item: Item, entry: VoidLockEntry): boolean {
   item.Property ??= {};
   item.Property.LockedBy = baseLock(entry);
-  item.Property.LockMemberNumber = entry.owner;
+  item.Property.LockMemberNumber = voidLockHolderMember(entry);
   item.Property.Effect = [...new Set([...(item.Property.Effect ?? []), "Lock" as EffectName])];
   (item.Property as NonNullable<Item["Property"]> & { VoidLock?: boolean }).VoidLock = true;
   try {

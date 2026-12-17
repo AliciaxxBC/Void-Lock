@@ -23,6 +23,21 @@ export function voidLockCanGrantSingleKey(
     context.senderHasKey === true;
 }
 
+export function voidLockHolderMember(entry: Pick<VoidLockEntry, "owner">): number {
+  return entry.owner;
+}
+
+export function voidLockSoleKeyAllowsUnlock(
+  entry: Pick<VoidLockEntry, "owner" | "soleKey">,
+  actorMember: unknown
+): boolean {
+  return entry.soleKey !== true || actorMember === voidLockHolderMember(entry);
+}
+
+export function voidLockSoleKeyAllowsCombination(entry: Pick<VoidLockEntry, "soleKey">): boolean {
+  return entry.soleKey !== true;
+}
+
 export function voidLockGrantSingleKey(
   entry: Pick<VoidLockEntry, "owner" | "soleKey" | "memberNumbers">,
   holder: unknown
