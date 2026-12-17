@@ -292,13 +292,19 @@ Other written files: `src/index.ts`, `src/assets/void-lock.svg`, `tests/core/{ro
 
 ### Stage 1 — Lock Info and single-key request
 
+<badge>Completed</badge>
+
+- Implementation commit: `d77b554401ce04efedeb149a1ecebbdf1aaab555`.
+- CI type-fix commit: `0b43e762537253c3775d5cb59388d9d42f003963`.
+- Actions run #158: passed (typecheck, 53 tests, identity audit, mock-loader, build and smoke).
+
 - [x] Created a fresh work branch from the current `main` head; did not base the work on the older feature branch.
 - [x] Added the Void Lock Lock Info screen route and intercepted inspection of Void Lock seals only.
 - [x] Added **Request Single Key** to the remote lock information screen.
 - [x] The wearer receives a distinct Accept / Decline prompt. Closing, dismissing or timing out the prompt declines; the requester also treats a missing reply as decline.
 - [x] The wearer validates the target member, authenticated request sender, sender-character member number, and current key permission before changing the lock.
 - [x] The accepted requester becomes the recorded holder; the response is correlated to the intended wearer by the existing request transport.
-- [ ] GitHub Actions validation: first run failed at TypeScript checks because custom screen names are absent from the upstream CurrentScreen union; cast the host boundary and rerun CI.
+- [x] GitHub Actions validation passed on commit `0b43e762537253c3775d5cb59388d9d42f003963` (run #158): typecheck, 53 Vitest cases, identity audit (71 files), mock-loader, bundle build and smoke check.
 - [ ] Real Bondage Club client verification: pending; CI cannot validate the game screen lifecycle.
 
 ### Remaining requested stages
@@ -310,4 +316,4 @@ Other written files: `src/index.ts`, `src/assets/void-lock.svg`, `tests/core/{ro
 
 Stages 2–5 remain intentionally unstarted until stage 1's CI run is checked. Void Lock remains separately namespaced and does not import or modify Divine Padlock runtime state.
 
-- Initial stage 1 Actions run: failed at typecheck in `src/void-lock/inspect.ts`; fix committed for rerun. No stage is marked passed until Actions is green.
+- Initial stage 1 Actions run #157 failed at typecheck in `src/void-lock/inspect.ts`; fixed in `0b43e762537253c3775d5cb59388d9d42f003963`. Rerun #158 passed all automated gates.
