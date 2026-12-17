@@ -368,6 +368,12 @@ Stages 2–5 remain intentionally unstarted until stage 1's CI run is checked. V
 
 ### Stage 4 — Holder-locked and permanent per-lock Strict Mode
 
+<badge>Completed</badge>
+
+- Implementation commit: `f746d2ac98bd3982bbae7a65b97c819b92c3f852`.
+- Test-fix / CI rerun commit: `d3157183f03e5817535e3e2fd374397fb2fd3452`.
+- Actions run #164: passed all verification steps.
+
 - [x] Add per-lock locked-by identity and permanent state, separate from character-wide Strict Mode.
 - [x] Only the current sole keyholder can request the lock step, and only after per-lock Strict Mode is enabled.
 - [x] The wearer validates the request sender, target, group, sole-key state and holder identity, then gives a dedicated confirmation before locking Strict Mode.
@@ -375,7 +381,7 @@ Stages 2–5 remain intentionally unstarted until stage 1's CI run is checked. V
 - [x] A second permanent action is only available to the same holder after the lock step; the holder must confirm locally and the wearer must confirm separately.
 - [x] Per-lock locked/permanent state is included in lock snapshots and excluded from shared settings sync.
 - [x] Added regression coverage for holder identity, required first step, second confirmation order, persistence, invalid identities and sync isolation.
-- [ ] GitHub Actions validation: pending.
+- [x] GitHub Actions validation passed on commit `d3157183f03e5817535e3e2fd374397fb2fd3452` (run #164).
 - [ ] Real Bondage Club client verification: pending.
 
 ### Remaining requested stage
