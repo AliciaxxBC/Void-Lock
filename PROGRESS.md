@@ -321,12 +321,17 @@ Stages 2–5 remain intentionally unstarted until stage 1's CI run is checked. V
 
 ### Stage 2 — Sole-key identity and unlock enforcement
 
+<badge>Completed</badge>
+
+- Implementation commits: `677ec0ea850d51e6ad923bad415d3554dc187c9f`, `34af30b629582527e034f20a0b189c9b3e3cc160`.
+- Actions run #160: passed all verification steps; 53 tests and all source/build/audit gates passed.
+
 - [x] Define `entry.owner` as the single canonical holder identity via `voidLockHolderMember`.
 - [x] In sole-key mode, only the canonical holder passes key authorization; wearer, relationship-owner status, and extra member-number grants do not bypass it.
 - [x] Combination-code fallback is disabled for sole-key locks; the holder uses the holder-key path.
 - [x] Lock restoration stamps `LockMemberNumber` from the same canonical holder identity.
 - [x] Added regression tests for holder identity, non-holder denial and combination bypass denial.
-- [ ] GitHub Actions validation: pending.
+- [x] GitHub Actions validation passed on commit `34af30b629582527e034f20a0b189c9b3e3cc160` (run #160).
 - [ ] Real Bondage Club client verification: pending.
 
 ### Remaining requested stages
