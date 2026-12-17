@@ -622,7 +622,9 @@ function exitToExtensionsList(): void {
   }
   // Compatibility fallback for older BC builds which predate the helper.
   closePanel();
-  if (host.PreferenceSubscreen === "Extensions") host.PreferenceSubscreen = "";
+  if (host.PreferenceSubscreen === "Extensions") {
+    (host as unknown as { PreferenceSubscreen?: string }).PreferenceSubscreen = "";
+  }
 }
 
 function updateViewport(): void {
