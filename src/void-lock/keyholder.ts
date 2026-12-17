@@ -216,6 +216,7 @@ async function handleInfoRequest(data: { group?: unknown; target?: unknown }, se
 }
 
 async function handleSingleKeyRequest(data: SingleKeyRequestData, sender: VoidLockRequestSender): Promise<{ status: "accepted" | "declined"; reason?: string }> {
+  const wearerAtRequest = Player;
   if (!senderIsVerifiedRoomMember(sender) || !isGroup(data.group) ||
       !voidLockKeyholderRequestTargetIsValid(data.target, Player.MemberNumber, sender.memberNumber, voidLockState.locks[data.group]?.owner) ||
       typeof data.requestId !== "string" || !/^[a-z0-9-]{8,80}$/i.test(data.requestId)) {
