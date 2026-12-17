@@ -7,7 +7,7 @@ import { voidLockLogger } from "./logging";
 import { voidLockRelationship } from "./relations";
 import { voidLockAppendLog } from "./log";
 import { voidLockPromptSingleKey } from "./consent";
-import { voidLockCanGrantSingleKey, voidLockGrantSingleKey, voidLockHolderMember, voidLockSoleKeyAllowsCombination } from "./sole-key";
+import { voidLockCanGrantSingleKey, voidLockGrantSingleKey, voidLockHolderMember, voidLockAllowsCombinationUnlock } from "./sole-key";
 import { voidLockBlockDecision, voidLockGetBlockMinimumRole, voidLockSetBlockControl, type VoidLockBlockKind } from "./block-controls";
 import type { VoidLockUpdate } from "./updates";
 
@@ -151,7 +151,7 @@ export function voidLockRegisterPackets(): void {
     let authorised = voidLockHasKey(data.group, sender, Player);
     let result: "unlocked_key" | "unlocked_combination" = "unlocked_key";
     const lockEntry = voidLockState.locks[data.group];
-    if (!authorised && lockEntry && voidLockSoleKeyAllowsCombination(lockEntry) &&
+    if (!authorised && lockEntry && voidLockAllowsCombinationUnlock(lockEntry) &&
         typeof data.combination === "string" && data.combination.length > 0) {
       const check = await voidLockCheckCombination(data.group, sender.MemberNumber!, data.combination);
       authorised = check === "ok";

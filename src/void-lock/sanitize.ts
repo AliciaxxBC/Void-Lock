@@ -70,7 +70,7 @@ export function voidLockSanitizeEntry(
 
   for (const key of [
     "onlineTimer", "removeOnTimer", "hideTimer", "lockOutfit", "opaque",
-    "preventCheatButtons", "preventCheatCommands", "soleKey"
+    "preventCheatButtons", "preventCheatCommands", "soleKey", "strict"
   ] as const) {
     if (typeof raw[key] === "boolean") entry[key] = raw[key];
   }
@@ -127,7 +127,7 @@ export function voidLockSanitizeSynced(raw: unknown): VoidLockSyncConfig[] {
       ...config
     }, { allowCombination: false });
     if (!pseudoEntry) continue;
-    const { item: _item, owner: _owner, placedAt: _placedAt, ...settings } = pseudoEntry;
+    const { item: _item, owner: _owner, placedAt: _placedAt, strict: _strict, ...settings } = pseudoEntry;
     output.push({ ...settings, groups });
   }
   return output;

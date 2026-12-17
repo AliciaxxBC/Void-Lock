@@ -3,8 +3,8 @@ import {
   voidLockCanGrantSingleKey,
   voidLockGrantSingleKey,
   voidLockHolderMember,
-  voidLockSoleKeyAllowsCombination,
-  voidLockSoleKeyAllowsUnlock,
+  voidLockHolderOnlyAllowsUnlock,
+  voidLockAllowsCombinationUnlock,
   voidLockSingleKeyAccepted
 } from "../../src/void-lock/sole-key";
 
@@ -45,15 +45,18 @@ describe("Void Lock single-key request validation", () => {
   it("uses the same recorded holder identity for the lock and every unlock check", () => {
     const value = { owner: 12, soleKey: true };
     expect(voidLockHolderMember(value)).toBe(12);
-    expect(voidLockSoleKeyAllowsUnlock(value, 12)).toBe(true);
-    expect(voidLockSoleKeyAllowsUnlock(value, 10)).toBe(false);
-    expect(voidLockSoleKeyAllowsUnlock(value, 20)).toBe(false);
+    expect(voidLockHolderOnlyAllowsUnlock(value, 12)).toBe(true);
+    expect(voidLockHolderOnlyAllowsUnlock(value, 10)).toBe(false);
+    expect(voidLockHolderOnlyAllowsUnlock(value, 20)).toBe(false);
   });
 
   it("does not allow combination codes to bypass the sole-key holder", () => {
-    expect(voidLockSoleKeyAllowsCombination({ soleKey: true })).toBe(false);
-    expect(voidLockSoleKeyAllowsCombination({ soleKey: false })).toBe(true);
-    expect(voidLockSoleKeyAllowsCombination({})).toBe(true);
+    expect(voidLockAllowsCombinationUnlock({ soleKey: true })).toBe(false);
+    expect(voidLockAllowsCombinationUnlock({ soleKey: false })).toBe(true);
+    expect(voidLockAllowsCombinationUnlock({})).toBe(true);
+    expect(voidLockHolderOnlyAllowsUnlock({ owner: 12, strict: true }, 12)).toBe(true);
+    expect(voidLockHolderOnlyAllowsUnlock({ owner: 12, strict: true }, 10)).toBe(false);
+    expect(voidLockAllowsCombinationUnlock({ strict: true })).toBe(false);
   });
 
   it("requires an explicit acceptance; timeout, decline, and absent replies are not consent", () => {

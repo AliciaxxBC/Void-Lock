@@ -38,9 +38,10 @@ export interface VoidLockEntry {
   preventCheatCommands?: boolean;
   penaltyMinutes?: number;
   soleKey?: boolean;
+  strict?: boolean;
 }
 
-export interface VoidLockSyncConfig extends Omit<VoidLockEntry, "item" | "owner" | "placedAt"> {
+export interface VoidLockSyncConfig extends Omit<VoidLockEntry, "item" | "owner" | "placedAt" | "strict"> {
   groups: string[];
 }
 

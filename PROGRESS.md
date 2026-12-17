@@ -341,3 +341,21 @@ Stages 2–5 remain intentionally unstarted until stage 1's CI run is checked. V
 - [ ] Stage 5 — Safeword clears lock and strict state, with regression coverage for both existing release hooks.
 
 - Stage 2 follow-up: base-lock replacement and rollback now preserve the canonical holder in `LockMemberNumber`; a stale/missing lock entry cannot reach the combination fallback.
+
+
+### Stage 3 — Per-lock Strict Mode
+
+- [x] Add an independently stored `strict` flag per lock; keep the existing character-wide Strict Mode separate.
+- [x] Add a per-lock Strict Mode toggle to that lock's settings screen.
+- [x] Only the recorded holder can unlock or remove a strict lock; combination-code unlock is disabled for that lock.
+- [x] Apply strict anti-cheat command/button settings to the affected lock through the wearer-side registry.
+- [x] Remote holder requests for per-lock Strict Mode are accepted only from the recorded holder and require wearer-side confirmation.
+- [x] Per-lock strict state is preserved in snapshots, but excluded from multi-lock settings sync so changing one lock does not silently change other locks.
+- [x] Fix local lock-settings saving to apply on the wearer instead of sending a self-addressed packet that the messaging layer correctly ignores.
+- [ ] GitHub Actions validation: pending.
+- [ ] Real Bondage Club client verification: pending.
+
+### Remaining requested stages
+
+- [ ] Stage 4 — Holder locking of Strict Mode while holding the only key, then permanent Strict Mode with a second confirmation.
+- [ ] Stage 5 — Safeword clears lock and strict state, with regression coverage for both existing release hooks.

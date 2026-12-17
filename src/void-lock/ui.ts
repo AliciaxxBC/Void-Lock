@@ -1,9 +1,9 @@
 import { VOID_LOCK_IDENTITY, VOID_LOCK_BASE_LOCKS, VOID_LOCK_VERSION } from "./config";
 import { VOID_LOCK_ASSET_IMAGE } from "./asset";
-import { voidLockPlace, voidLockSetCombination, voidLockUnlock } from "./actions";
+import { voidLockApplyUpdate, voidLockPlace, voidLockSetCombination, voidLockUnlock } from "./actions";
 import { voidLockAppendLog } from "./log";
 import { voidLockCopyProfileName, voidLockWithProfile } from "./profiles";
-import { voidLockRequestSingleKey, voidLockSendPlaceRequest, voidLockSendUpdateRequest } from "./network";
+import { voidLockBroadcastSnapshot, voidLockRequestSingleKey, voidLockSendPlaceRequest } from "./network";
 import { voidLockGetSettings, voidLockHasKey } from "./registry";
 import { voidLockHolderMember } from "./sole-key";
 import { voidLockWriteStrictMarker, voidLockState, voidLockSaveStorage } from "./storage";
@@ -153,7 +153,7 @@ let main: HTMLElement | null = null;
 let activePage: Page = "overview";
 let toastNode: HTMLDivElement | null = null;
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
-let lockEditor: { group: AssetGroupItemName; minimumRole: NonNullable<VoidLockProfile["minimumRole"]>; baseLock: NonNullable<VoidLockProfile["baseLock"]>; note: string; dirty: boolean } | null = null;
+let lockEditor: { group: AssetGroupItemName; minimumRole: NonNullable<VoidLockProfile["minimumRole"]>; baseLock: NonNullable<VoidLockProfile["baseLock"]>; note: string; strict: boolean; dirty: boolean } | null = null;
 let panelDisposers: Array<() => void> = [];
 let previousBodyOverflow: string | null = null;
 let hostLastRun = 0;
@@ -249,7 +249,11 @@ function toggle(label: string, description: string, checked: boolean, update: (v
   control.setAttribute("role", "switch");
   control.setAttribute("aria-checked", String(checked));
   control.setAttribute("aria-label", label);
-  control.addEventListener("click", () => update(control.getAttribute("aria-checked") !== "true"));
+  control.addEventListener("click", () => {
+    const next = control.getAttribute("aria-checked") !== "true";
+    control.setAttribute("aria-checked", String(next));
+    update(next);
+  });
   result.append(copy, control);
   return result;
 }
@@ -328,7 +332,7 @@ function pageLocks(): HTMLElement {
     const row = node("article", "vl-item");
     const mark = node("div", "vl-item-mark"); mark.append(iconNode("lock")); row.append(mark);
     const copy = node("div", "vl-item-body");
-    copy.append(node("strong", "", entry.item.name), node("small", "", group + " · Keyholder: " + entry.owner + " · " + (entry.minimumRole ?? "public")));
+    copy.append(node("strong", "", entry.item.name), node("small", "", group + " · Keyholder: " + entry.owner + " · " + (entry.minimumRole ?? "public") + (entry.strict ? " · Strict" : "")));
     if (entry.unlockTime) copy.append(node("small", "", "Unlock: " + new Date(entry.unlockTime).toLocaleString()));
     row.append(copy);
     row.append(button("Unlock", () => {
@@ -364,6 +368,7 @@ function pageRemoteLock(): HTMLElement {
   detail.append(node("p", "vl-muted", CharacterNickname(target) + " (#" + String(target.MemberNumber) + ") · " + group));
   detail.append(node("p", "vl-muted", "Current keyholder: #" + String(voidLockHolderMember(entry))));
   detail.append(node("p", "vl-muted", entry.soleKey ? "Single-key mode is already active." : "Single-key mode is not active."));
+  detail.append(node("p", "vl-muted", entry.strict ? "Strict Mode is active for this lock." : "Strict Mode is not active for this lock."));
   const hasKey = voidLockHasKey(group, Player, target);
   detail.append(node("p", "vl-muted", hasKey
     ? "Your character currently has permission to unlock this seal."
@@ -399,6 +404,7 @@ function openLockDialog(group: AssetGroupItemName): void {
     minimumRole: entry.minimumRole ?? "public",
     baseLock: entry.baseLock ?? "ExclusivePadlock",
     note: entry.note ?? "",
+    strict: entry.strict === true,
     dirty: false
   };
   activePage = "lock-settings";
@@ -442,17 +448,28 @@ function pageLockSettings(): HTMLElement {
   const noteField = node("div", "vl-field");
   noteField.append(node("label", "", "Private note"), note);
   panel.append(roleField, baseField, noteField);
+  panel.append(toggle("Strict Mode for this lock",
+    "Enforced on the wearer: only the recorded holder can unlock or remove this lock. Combination codes cannot bypass it.",
+    editor.strict, (value) => { editor.strict = value; editor.dirty = true; }));
   const actions = node("div", "vl-actions");
   actions.append(button("Save settings", () => {
-    voidLockSendUpdateRequest(Player, editor.group, {
-      minimumRole: editor.minimumRole,
-      baseLock: editor.baseLock,
-      note: editor.note
-    });
-    lockEditor = null;
-    activePage = "locks";
-    toast("Configuration request sent.");
-    renderPage();
+    void (async () => {
+      const ok = await voidLockApplyUpdate(Player, editor.group, Player, {
+        minimumRole: editor.minimumRole,
+        baseLock: editor.baseLock,
+        note: editor.note,
+        strict: editor.strict
+      });
+      if (!ok) {
+        toast("Void Lock could not save these settings.");
+        return;
+      }
+      voidLockBroadcastSnapshot();
+      lockEditor = null;
+      activePage = "locks";
+      toast("Lock settings saved.");
+      renderPage();
+    })();
   }, "primary"));
   panel.append(actions);
   page.append(panel);

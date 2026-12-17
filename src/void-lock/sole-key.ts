@@ -27,15 +27,16 @@ export function voidLockHolderMember(entry: Pick<VoidLockEntry, "owner">): numbe
   return entry.owner;
 }
 
-export function voidLockSoleKeyAllowsUnlock(
-  entry: Pick<VoidLockEntry, "owner" | "soleKey">,
+export function voidLockHolderOnlyAllowsUnlock(
+  entry: Pick<VoidLockEntry, "owner" | "soleKey" | "strict">,
   actorMember: unknown
 ): boolean {
-  return entry.soleKey !== true || actorMember === voidLockHolderMember(entry);
+  const holderOnly = entry.soleKey === true || entry.strict === true;
+  return !holderOnly || actorMember === voidLockHolderMember(entry);
 }
 
-export function voidLockSoleKeyAllowsCombination(entry: Pick<VoidLockEntry, "soleKey">): boolean {
-  return entry.soleKey !== true;
+export function voidLockAllowsCombinationUnlock(entry: Pick<VoidLockEntry, "soleKey" | "strict">): boolean {
+  return entry.soleKey !== true && entry.strict !== true;
 }
 
 export function voidLockGrantSingleKey(

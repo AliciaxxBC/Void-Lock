@@ -10,7 +10,7 @@ import { voidLockState, voidLockSaveStorage, voidLockStorageFor } from "./storag
 import { voidLockNow } from "./clock";
 import { voidLockSyncPatchFromUpdate } from "./sync";
 import type { VoidLockEntry, VoidLockStorage } from "./types";
-import { voidLockHolderMember, voidLockSoleKeyAllowsUnlock } from "./sole-key";
+import { voidLockHolderMember, voidLockHolderOnlyAllowsUnlock, voidLockAllowsCombinationUnlock } from "./sole-key";
 
 type Group = AssetGroupItemName;
 type CharacterLike = Character;
@@ -75,8 +75,8 @@ export function voidLockUnlock(wearer: CharacterLike, group: Group, actor: Chara
   const entry = voidLockGetSettings(wearer, group);
   if (!entry || !InventoryGet(wearer, group)) return false;
   const hasKey = voidLockHasKey(group, actor, wearer);
-  if (entry.soleKey === true) {
-    if (!voidLockSoleKeyAllowsUnlock(entry, actor.MemberNumber) || !hasKey) return false;
+  if (entry.soleKey === true || entry.strict === true) {
+    if (!voidLockHolderOnlyAllowsUnlock(entry, actor.MemberNumber) || !hasKey) return false;
   } else if (!combinationVerified && !hasKey) return false;
   voidLockUnmark(InventoryGet(wearer, group));
   InventoryUnlock(wearer, group);
@@ -99,7 +99,7 @@ export async function voidLockSetCombination(group: Group, type: "pin" | "passwo
 
 export async function voidLockCheckCombination(group: Group, member: number, value: string): Promise<"ok" | "wrong" | "blocked" | "none"> {
   const entry = voidLockState.locks[group];
-  if (!entry?.combination || entry.soleKey === true) return "none";
+  if (!entry?.combination || !voidLockAllowsCombinationUnlock(entry)) return "none";
   const limit = attemptLimiter();
   if (limit.isBlocked(member)) return "blocked";
   const valid = await voidLockVerifyCombination(entry.combination, value);
@@ -130,8 +130,8 @@ export async function voidLockApplyUpdate(
   if (!storage) return false;
   const context: VoidLockUpdateContext = {
     authorised: true,
-    strict: storage.strict === true,
-    current: { baseLock: entry.baseLock, minimumRole: entry.minimumRole, soleKey: entry.soleKey },
+    strict: storage.strict === true || (update.strict ?? entry.strict) === true,
+    current: { baseLock: entry.baseLock, minimumRole: entry.minimumRole, soleKey: entry.soleKey, strict: entry.strict },
     self: actor.MemberNumber === wearer.MemberNumber,
     placer: actor.MemberNumber === entry.owner || actor.MemberNumber === wearer.MemberNumber,
     owner: relation.owner,
@@ -139,7 +139,9 @@ export async function voidLockApplyUpdate(
     hasLovers: Array.isArray((wearer as Character & { Lovership?: unknown[] }).Lovership) && ((wearer as Character & { Lovership?: unknown[] }).Lovership?.length ?? 0) > 0,
     owned: !!(wearer as Character & { Ownership?: { MemberNumber?: number } }).Ownership?.MemberNumber,
     canSetRole: (role) => voidLockRelationship(wearer, actor).self || voidLockCanSetVoidRole(wearer, actor, role),
-    soleKeyPermission: actor.MemberNumber === wearer.MemberNumber || relation.owner || relation.lover ? "allowed" as const : "consent" as const
+    soleKeyPermission: actor.MemberNumber === wearer.MemberNumber || relation.owner || relation.lover ? "allowed" as const : "consent" as const,
+    strictPermission: actor.MemberNumber === wearer.MemberNumber ? "allowed" :
+      actor.MemberNumber === voidLockHolderMember(entry) ? "consent" : "denied"
   };
   let result = voidLockSanitizeUpdate(update, context);
   if (!result.valid) return false;
@@ -147,6 +149,12 @@ export async function voidLockApplyUpdate(
     const accepted = confirm(CharacterNickname(actor) + " is asking to become the sole keyholder for " + group + ". Allow this?");
     if (!accepted) return false;
     result = voidLockSanitizeUpdate(update, { ...context, soleKeyPermission: "allowed" });
+  }
+  if (result.valid && result.strictConsent) {
+    const accepted = confirm(CharacterNickname(actor) + " requests Strict Mode for " + group +
+      ". Only the recorded keyholder will be able to unlock or remove this lock. Allow this?");
+    if (!accepted) return false;
+    result = voidLockSanitizeUpdate(update, { ...context, strictPermission: "allowed" });
   }
   if (!result.valid) return false;
   const data = result.data;
@@ -196,7 +204,7 @@ function voidLockCanSetVoidRole(wearer: CharacterLike, actor: CharacterLike, rol
 
 export function voidLockCanUnlockByCombination(wearer: CharacterLike, group: Group, member: number): boolean {
   const entry = voidLockGetSettings(wearer, group);
-  return !!entry?.combination && entry.soleKey !== true && !attemptLimiter().isBlocked(member);
+  return !!entry?.combination && !!entry && voidLockAllowsCombinationUnlock(entry) && !attemptLimiter().isBlocked(member);
 }
 
 export function voidLockBaseLocks(): readonly string[] {
