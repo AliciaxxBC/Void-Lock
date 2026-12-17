@@ -31,7 +31,7 @@ export function voidLockSanitizeProfile(value: unknown): VoidLockProfile | null 
   if (profile.minimumRole !== undefined && !allowed.includes(String(profile.minimumRole))) return null;
   const clean: VoidLockProfile = { name: profile.name.trim() };
   if (profile.minimumRole !== undefined) clean.minimumRole = profile.minimumRole as VoidLockProfile["minimumRole"];
-  for (const key of ["preventCheatButtons", "preventCheatCommands", "opaque", "soleKey", "hideTimer", "lockOutfit", "onlineTimer", "removeOnTimer"] as const) {
+  for (const key of ["preventCheatButtons", "preventCheatCommands", "opaque", "hideTimer", "lockOutfit", "onlineTimer", "removeOnTimer"] as const) {
     if (profile[key] === true) clean[key] = true;
   }
   if (typeof profile.penaltyMinutes === "number" && Number.isInteger(profile.penaltyMinutes) &&

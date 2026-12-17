@@ -6,7 +6,9 @@ import type {
   VoidLockRole,
   VoidLockSavedItem,
   VoidLockStorage,
-  VoidLockSyncConfig
+  VoidLockSyncConfig,
+  VoidLockKeyholderAction,
+  VoidLockKeyholderRequest
 } from "./types";
 import { voidLockSanitizeProfile } from "./profiles";
 
@@ -70,9 +72,59 @@ export function voidLockSanitizeEntry(
 
   for (const key of [
     "onlineTimer", "removeOnTimer", "hideTimer", "lockOutfit", "opaque",
-    "preventCheatButtons", "preventCheatCommands", "soleKey"
+    "preventCheatButtons", "preventCheatCommands"
   ] as const) {
     if (typeof raw[key] === "boolean") entry[key] = raw[key];
+  }
+
+  // A legacy soleKey flag without an explicit matching holder is not a valid grant.
+  if (raw.soleKey === true && safeInteger(raw.soleKeyHolder) && raw.soleKeyHolder === entry.owner) {
+    entry.soleKey = true;
+    entry.soleKeyHolder = raw.soleKeyHolder;
+    if (typeof raw.soleKeyHolderName === "string" && raw.soleKeyHolderName.trim()) {
+      entry.soleKeyHolderName = raw.soleKeyHolderName.slice(0, 50);
+    }
+    if (finitePositive(raw.soleKeyGrantedAt)) entry.soleKeyGrantedAt = raw.soleKeyGrantedAt;
+    if (typeof raw.soleKeyPreviousBaseLock === "string" &&
+        (VOID_LOCK_BASE_LOCKS as readonly string[]).includes(raw.soleKeyPreviousBaseLock)) {
+      entry.soleKeyPreviousBaseLock = raw.soleKeyPreviousBaseLock as VoidLockEntry["baseLock"];
+    }
+  }
+  if (finitePositive(raw.keyholderReleasedAt)) entry.keyholderReleasedAt = raw.keyholderReleasedAt;
+
+  if (record(raw.keyholderRequests)) {
+    const actions: readonly VoidLockKeyholderAction[] = ["single-key", "strict-on", "strict-lock", "strict-permanent"];
+    const requests: Partial<Record<VoidLockKeyholderAction, VoidLockKeyholderRequest>> = {};
+    for (const action of actions) {
+      const value = raw.keyholderRequests[action];
+      if (!record(value) || value.action !== action ||
+          typeof value.id !== "string" || !/^[a-z0-9-]{8,80}$/i.test(value.id) ||
+          !["pending", "accepted", "declined"].includes(String(value.status)) ||
+          !safeInteger(value.requester) ||
+          typeof value.requesterName !== "string" || !value.requesterName.trim() ||
+          !finitePositive(value.requestedAt) || !finitePositive(value.expiresAt) ||
+          value.expiresAt < value.requestedAt) continue;
+      const expectedRequester = action === "single-key" ? entry.owner : entry.soleKeyHolder;
+      if (expectedRequester === undefined || value.requester !== expectedRequester) continue;
+      const request: VoidLockKeyholderRequest = {
+        id: value.id,
+        action,
+        status: value.status as VoidLockKeyholderRequest["status"],
+        requester: value.requester,
+        requesterName: value.requesterName.slice(0, 50),
+        requestedAt: value.requestedAt,
+        expiresAt: value.expiresAt
+      };
+      if (["declined", "timeout", "relogin", "invalidated", "busy"].includes(String(value.reason))) {
+        request.reason = value.reason as VoidLockKeyholderRequest["reason"];
+      }
+      if (request.status === "pending" && request.expiresAt <= Date.now()) {
+        request.status = "declined";
+        request.reason = "timeout";
+      }
+      requests[action] = request;
+    }
+    if (Object.keys(requests).length > 0) entry.keyholderRequests = requests;
   }
 
   if (typeof raw.penaltyMinutes === "number" && Number.isInteger(raw.penaltyMinutes) &&
@@ -120,11 +172,16 @@ export function voidLockSanitizeSynced(raw: unknown): VoidLockSyncConfig[] {
     ))].slice(0, VOID_LOCK_LIMITS.groupsMax);
     if (groups.length === 0) continue;
 
+    const safeConfig = { ...config } as Record<string, unknown>;
+    for (const key of [
+      "soleKey", "soleKeyHolder", "soleKeyHolderName", "soleKeyGrantedAt",
+      "soleKeyPreviousBaseLock", "keyholderReleasedAt", "keyholderRequests"
+    ]) delete safeConfig[key];
     const pseudoEntry = voidLockSanitizeEntry({
       item: { name: "VoidLockSyncRecord" },
       owner: 0,
       placedAt: 1,
-      ...config
+      ...safeConfig
     }, { allowCombination: false });
     if (!pseudoEntry) continue;
     const { item: _item, owner: _owner, placedAt: _placedAt, ...settings } = pseudoEntry;

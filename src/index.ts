@@ -9,6 +9,7 @@ import { voidLockStartRoomSync, voidLockBroadcastSnapshot } from "./void-lock/ne
 import { voidLockRegisterSettingsMenu } from "./void-lock/ui";
 import { voidLockLoadStorage, voidLockSaveStorage, voidLockWriteStrictMarker } from "./void-lock/storage";
 import { voidLockStartTrustedClock, voidLockTrackOnlineTime } from "./void-lock/clock";
+import { voidLockResolvePendingKeyholderRequests } from "./void-lock/keyholder";
 
 type LoginPlayer = Character & {
   ExtensionSettings: Record<string, unknown>;
@@ -232,6 +233,9 @@ function setupGlobalFeatures(): void {
 
 async function setupPlayerSession(player: LoginPlayer): Promise<void> {
   if (!setup.storage) reportStep("storage", () => { voidLockLoadStorage(); });
+  if (setup.storage && !setup.keyholderResume) {
+    reportStep("keyholderResume", () => { voidLockResolvePendingKeyholderRequests(); });
+  }
   if (setup.storage && !setup.marker) reportStep("marker", () => { voidLockWriteStrictMarker(); });
   if (setup.storage && !setup.save) reportStep("save", () => { voidLockSaveStorage(); });
   if (setup.asset && !setup.inventory) reportStep("inventory", () => { ensureInventoryAsset(player); });
@@ -288,7 +292,7 @@ async function lifecycle(): Promise<never> {
       currentPlayer = null;
       currentMember = null;
       currentSettings = null;
-      for (const key of ["storage", "inventory", "marker", "save"]) delete setup[key];
+      for (const key of ["storage", "inventory", "marker", "save", "keyholderResume"]) delete setup[key];
       await delay(500);
       continue;
     }

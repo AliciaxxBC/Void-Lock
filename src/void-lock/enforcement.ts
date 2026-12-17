@@ -10,6 +10,7 @@ import { voidLockSendPacket } from "./messaging";
 import { voidLockNow } from "./clock";
 import { voidLockGuardAccountUpdate } from "./account-guard";
 import { voidLockFilterSpeechOriginal } from "./anti-deaf";
+import { voidLockOpenLockInfo } from "./keyholder";
 import { voidLockDeserializeMarker, voidLockSerializeMarker } from "./marker";
 import { voidLockBlockedCommand, VOID_LOCK_STRICT_BLOCKED_COMMANDS } from "./command-rules";
 import type { VoidLockEntry, VoidLockSavedItem } from "./types";
@@ -388,6 +389,17 @@ function installLockDialogHooks(): void {
     const item = args[0] as Item | undefined;
     const target = (globalThis as typeof globalThis & { CharacterGetCurrent?: () => Character | null }).CharacterGetCurrent?.() ?? Player;
     return isVoidLockItem(item, target) ? true : next(args);
+  });
+
+  // Use the built-in item inspection action as Void Lock's Lock Info entry point.
+  voidLockHookOptional("DialogExtendItem", VoidLockHookPriority.ADD, (args, next) => {
+    const item = args[1] as Item | undefined;
+    const target = (globalThis as typeof globalThis & { CharacterGetCurrent?: () => Character | null }).CharacterGetCurrent?.() ?? Player;
+    if (!isVoidLockItem(item, target)) return next(args);
+    const group = groupFrom(item);
+    if (!group) return next(args);
+    voidLockOpenLockInfo(target, group);
+    return;
   });
 
   voidLockHookOptional("DialogGetLockIcon", VoidLockHookPriority.ADD, (args, next) => {

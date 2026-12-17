@@ -4,6 +4,19 @@ export type VoidLockRole = "public" | "friend" | "whitelist" | "family" | "lover
 export type VoidLockPutRole = Exclude<VoidLockRole, "family">;
 export type VoidLockRemoteRole = Exclude<VoidLockRole, "family" | "public">;
 export type VoidLockCombinationType = "pin" | "password";
+export type VoidLockKeyholderAction = "single-key" | "strict-on" | "strict-lock" | "strict-permanent";
+export type VoidLockConsentStatus = "pending" | "accepted" | "declined";
+
+export interface VoidLockKeyholderRequest {
+  id: string;
+  action: VoidLockKeyholderAction;
+  status: VoidLockConsentStatus;
+  requester: number;
+  requesterName: string;
+  requestedAt: number;
+  expiresAt: number;
+  reason?: "declined" | "timeout" | "relogin" | "invalidated" | "busy";
+}
 
 export interface VoidLockCombination {
   type: VoidLockCombinationType;
@@ -38,9 +51,17 @@ export interface VoidLockEntry {
   preventCheatCommands?: boolean;
   penaltyMinutes?: number;
   soleKey?: boolean;
+  soleKeyHolder?: number;
+  soleKeyHolderName?: string;
+  soleKeyGrantedAt?: number;
+  soleKeyPreviousBaseLock?: VoidLockBaseLock;
+  keyholderReleasedAt?: number;
+  keyholderRequests?: Partial<Record<VoidLockKeyholderAction, VoidLockKeyholderRequest>>;
 }
 
-export interface VoidLockSyncConfig extends Omit<VoidLockEntry, "item" | "owner" | "placedAt"> {
+export interface VoidLockSyncConfig extends Omit<VoidLockEntry,
+  "item" | "owner" | "placedAt" | "soleKey" | "soleKeyHolder" | "soleKeyHolderName" |
+  "soleKeyGrantedAt" | "soleKeyPreviousBaseLock" | "keyholderReleasedAt" | "keyholderRequests"> {
   groups: string[];
 }
 
@@ -53,7 +74,9 @@ export type VoidLockEventKind = | "locked" | "unlocked_key" | "unlocked_combinat
   | "relocked_remote" | "bypass_blocked" | "wrong_combination" | "combination_lockout"
   | "penalty" | "strict_enabled" | "strict_disabled" | "strict_permanent"
   | "strict_locked" | "strict_unlocked" | "strict_permanent" | "config_changed" | "remote_changed"
-  | "remote_undone" | "safeword_restored" | "lock_swapped" | "clock_changed" | "blocked_command" | "timer_paused";
+  | "remote_undone" | "safeword_restored" | "lock_swapped" | "clock_changed" | "blocked_command" | "timer_paused"
+  | "keyholder_requested" | "keyholder_accepted" | "keyholder_declined" | "keyholder_released"
+  | "keyholder_revoked" | "keyholder_strict_on" | "keyholder_strict_locked" | "keyholder_strict_permanent";
 
 export interface VoidLockEvent {
   id: string;

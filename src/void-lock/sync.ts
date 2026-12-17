@@ -37,7 +37,7 @@ export type VoidLockSyncPatch = Omit<Partial<VoidLockEntry>, "unlockTime"> & { u
 export function voidLockSyncPatchFromUpdate(update: Partial<VoidLockUpdate>): VoidLockSyncPatch {
   const keys = [
     "baseLock", "minimumRole", "memberNumbers", "unlockTime", "onlineTimer",
-    "hideTimer", "removeOnTimer", "soleKey", "lockOutfit", "preventCheatCommands",
+    "hideTimer", "removeOnTimer", "lockOutfit", "preventCheatCommands",
     "penaltyMinutes"
   ] as const;
   const patch: VoidLockSyncPatch = {};

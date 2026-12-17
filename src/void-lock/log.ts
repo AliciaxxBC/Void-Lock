@@ -6,7 +6,9 @@ const VALID: readonly VoidLockEventKind[] = [
   "relocked_remote", "bypass_blocked", "wrong_combination", "combination_lockout",
   "penalty", "strict_enabled", "strict_disabled", "strict_permanent", "strict_locked",
   "strict_unlocked", "strict_permanent", "config_changed", "remote_changed", "remote_undone",
-  "safeword_restored", "lock_swapped", "clock_changed"
+  "safeword_restored", "lock_swapped", "clock_changed", "keyholder_requested", "keyholder_accepted",
+  "keyholder_declined", "keyholder_released", "keyholder_revoked", "keyholder_strict_on",
+  "keyholder_strict_locked", "keyholder_strict_permanent"
 ];
 
 export function voidLockSanitizeLog(raw: unknown): VoidLockEvent[] {

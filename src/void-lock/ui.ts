@@ -423,6 +423,10 @@ function pageProfiles(): HTMLElement {
     delete (profile as unknown as Record<string, unknown>).item;
     delete (profile as unknown as Record<string, unknown>).owner;
     delete (profile as unknown as Record<string, unknown>).placedAt;
+    for (const key of ["soleKey", "soleKeyHolder", "soleKeyHolderName", "soleKeyGrantedAt",
+      "soleKeyPreviousBaseLock", "keyholderReleasedAt", "keyholderRequests"]) {
+      delete (profile as unknown as Record<string, unknown>)[key];
+    }
     profile.name = voidLockCopyProfileName(profile.name, voidLockState.profiles.map((entry) => entry.name));
     const next = voidLockWithProfile(voidLockState.profiles, profile);
     if (!next) { toast("Profile limit reached."); return; }

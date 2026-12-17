@@ -127,7 +127,7 @@ export async function voidLockApplyUpdate(
   const context: VoidLockUpdateContext = {
     authorised: true,
     strict: storage.strict === true,
-    current: { baseLock: entry.baseLock, minimumRole: entry.minimumRole, soleKey: entry.soleKey },
+    current: { baseLock: entry.baseLock, minimumRole: entry.minimumRole },
     self: actor.MemberNumber === wearer.MemberNumber,
     placer: actor.MemberNumber === entry.owner || actor.MemberNumber === wearer.MemberNumber,
     owner: relation.owner,
@@ -135,15 +135,9 @@ export async function voidLockApplyUpdate(
     hasLovers: Array.isArray((wearer as Character & { Lovership?: unknown[] }).Lovership) && ((wearer as Character & { Lovership?: unknown[] }).Lovership?.length ?? 0) > 0,
     owned: !!(wearer as Character & { Ownership?: { MemberNumber?: number } }).Ownership?.MemberNumber,
     canSetRole: (role) => voidLockRelationship(wearer, actor).self || voidLockCanSetVoidRole(wearer, actor, role),
-    soleKeyPermission: actor.MemberNumber === wearer.MemberNumber || relation.owner || relation.lover ? "allowed" as const : "consent" as const
   };
   let result = voidLockSanitizeUpdate(update, context);
   if (!result.valid) return false;
-  if (result.soleKeyConsent) {
-    const accepted = confirm(CharacterNickname(actor) + " is asking to become the sole keyholder for " + group + ". Allow this?");
-    if (!accepted) return false;
-    result = voidLockSanitizeUpdate(update, { ...context, soleKeyPermission: "allowed" });
-  }
   if (!result.valid) return false;
   const data = result.data;
 

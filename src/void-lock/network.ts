@@ -8,6 +8,7 @@ import { voidLockRelationship } from "./relations";
 import { voidLockAppendLog } from "./log";
 import { voidLockBlockDecision, voidLockGetBlockMinimumRole, voidLockSetBlockControl, type VoidLockBlockKind } from "./block-controls";
 import type { VoidLockUpdate } from "./updates";
+import { voidLockRegisterKeyholderFlow } from "./keyholder";
 
 type Group = AssetGroupItemName;
 let started = false;
@@ -58,6 +59,7 @@ export function voidLockRegisterPackets(): void {
   voidLockStartMessaging();
   if (started) return;
   started = true;
+  voidLockRegisterKeyholderFlow();
 
   voidLockOnPacket<{ snapshot?: unknown }>("vl-snapshot", (data, sender) => {
     if (isRecord(data?.snapshot)) voidLockApplyPublicStorage(sender, data.snapshot);

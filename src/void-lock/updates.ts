@@ -13,7 +13,6 @@ export interface VoidLockUpdate {
   preventCheatCommands?: boolean;
   preventCheatButtons?: boolean;
   opaque?: boolean;
-  soleKey?: boolean;
   unlockTime?: number | null;
   hideTimer?: boolean;
   lockOutfit?: boolean;
@@ -27,7 +26,7 @@ export interface VoidLockUpdate {
 export interface VoidLockUpdateContext {
   authorised: boolean;
   strict: boolean;
-  current: Pick<VoidLockEntry, "baseLock" | "minimumRole" | "soleKey">;
+  current: Pick<VoidLockEntry, "baseLock" | "minimumRole">;
   self: boolean;
   placer: boolean;
   owner: boolean;
@@ -35,13 +34,12 @@ export interface VoidLockUpdateContext {
   hasLovers: boolean;
   owned: boolean;
   canSetRole: (role: VoidLockRole) => boolean;
-  soleKeyPermission: "allowed" | "consent" | "denied";
 }
 
 export type VoidLockSanitizedUpdate = Omit<VoidLockUpdate, "combinationToUnlock">;
 export type VoidLockUpdateResult =
   | { valid: false }
-  | { valid: true; data: VoidLockSanitizedUpdate; soleKeyConsent?: boolean };
+  | { valid: true; data: VoidLockSanitizedUpdate };
 
 export function voidLockSanitizeMembers(values: unknown): number[] {
   if (!Array.isArray(values)) return [];
@@ -74,16 +72,11 @@ export function voidLockSanitizeUpdate(update: VoidLockUpdate, ctx: VoidLockUpda
   for (const key of ["preventCheatCommands", "preventCheatButtons", "opaque", "hideTimer", "lockOutfit", "onlineTimer", "removeOnTimer"] as const) {
     if (typeof update[key] === "boolean") clean[key] = (key.startsWith("preventCheat") && ctx.strict) ? true : update[key];
   }
-  let soleKeyConsent = false;
-  if (typeof update.soleKey === "boolean") {
-    if (!update.soleKey || ctx.current.soleKey || ctx.soleKeyPermission === "allowed") clean.soleKey = update.soleKey;
-    else if (ctx.soleKeyPermission === "consent") soleKeyConsent = true;
-  }
   if (voidLockIsPenaltyMinutes(update.penaltyMinutes)) clean.penaltyMinutes = update.penaltyMinutes;
   const resultingLock = clean.baseLock ?? ctx.current.baseLock ?? "ExclusivePadlock";
   if (clean.baseLock !== undefined || clean.minimumRole !== undefined) {
     clean.minimumRole = voidLockMinimumRoleForBaseLock(resultingLock, clean.minimumRole ?? ctx.current.minimumRole);
   }
   if (!voidLockAllowsMemberNumbers(resultingLock) && (clean.baseLock !== undefined || update.memberNumbers !== undefined)) clean.memberNumbers = [];
-  return soleKeyConsent ? { valid: true, data: clean, soleKeyConsent } : { valid: true, data: clean };
+  return { valid: true, data: clean };
 }
