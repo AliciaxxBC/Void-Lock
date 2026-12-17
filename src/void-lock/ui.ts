@@ -388,7 +388,6 @@ function pageLockSettings(): HTMLElement {
   noteField.append(node("label", "", "Private note"), note);
   panel.append(roleField, baseField, noteField);
   const actions = node("div", "vl-actions");
-  actions.append(button("Back", backFromLockSettings, "ghost"));
   actions.append(button("Save settings", () => {
     voidLockSendUpdateRequest(Player, editor.group, {
       minimumRole: editor.minimumRole,
@@ -657,7 +656,7 @@ function handlePanelKeydown(event: KeyboardEvent): void {
   }
   const first = focusable[0]!;
   const last = focusable[focusable.length - 1]!;
-  if (event.shiftKey && (document.activeElement === first || !root.contains(document.activeElement))) {
+  if (event.shiftKey && (document.activeElement === first || document.activeElement === root || !root.contains(document.activeElement))) {
     event.preventDefault();
     last.focus();
   } else if (!event.shiftKey && document.activeElement === last) {
@@ -789,7 +788,7 @@ function openPanel(fromExtension: boolean): void {
     item.addEventListener("click", () => selectPage(entry.id));
     nav.append(item);
   }
-  nav.append(node("div", "vl-nav-foot", VOID_LOCK_IDENTITY.name + " · independent of Divine Padlock"));
+  nav.append(node("div", "vl-nav-foot", VOID_LOCK_IDENTITY.name + " · wearer-controlled settings"));
   const mainElement = node("main", "vl-main");
   main = mainElement;
   layout.append(nav, mainElement);
