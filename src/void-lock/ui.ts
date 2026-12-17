@@ -158,7 +158,10 @@ let previousBodyOverflow: string | null = null;
 let hostLastRun = 0;
 let hostFrames = 0;
 let hostWatchActive = false;
+let hostWatchGeneration = 0;
+let hostWatchFrame: number | null = null;
 let panelMemberNumber: number | null = null;
+let panelPlayer: Character | null = null;
 let panelFromExtension = false;
 
 
@@ -595,9 +598,13 @@ function closePanel(): void {
     previousBodyOverflow = null;
   }
   hostWatchActive = false;
+  hostWatchGeneration++;
+  if (hostWatchFrame !== null) cancelAnimationFrame(hostWatchFrame);
+  hostWatchFrame = null;
   hostLastRun = 0;
   hostFrames = 0;
   panelMemberNumber = null;
+  panelPlayer = null;
   panelFromExtension = false;
 }
 
@@ -692,17 +699,18 @@ function installPanelListeners(): void {
 function startHostWatchdog(): void {
   if (hostWatchActive) return;
   hostWatchActive = true;
+  const generation = ++hostWatchGeneration;
   hostLastRun = performance.now();
   hostFrames = 0;
   const tick = () => {
-    if (!hostWatchActive || !root) {
-      hostWatchActive = false;
+    hostWatchFrame = null;
+    if (!hostWatchActive || !root || generation !== hostWatchGeneration) {
       return;
     }
     if (document.visibilityState === "hidden") {
       hostFrames = 0;
       hostLastRun = performance.now();
-      requestAnimationFrame(tick);
+      hostWatchFrame = requestAnimationFrame(tick);
       return;
     }
     hostFrames++;
@@ -711,9 +719,9 @@ function startHostWatchdog(): void {
       exitToExtensionsList();
       return;
     }
-    requestAnimationFrame(tick);
+    hostWatchFrame = requestAnimationFrame(tick);
   };
-  requestAnimationFrame(tick);
+  hostWatchFrame = requestAnimationFrame(tick);
 }
 
 function voidLockPanelRun(): void {
@@ -724,7 +732,8 @@ function voidLockPanelRun(): void {
     PreferenceSubscreen?: string;
     PreferenceExtensionsCurrent?: { Identifier?: string } | null;
   };
-  if (panelMemberNumber !== null && (typeof Player?.MemberNumber !== "number" || Player.MemberNumber !== panelMemberNumber)) {
+  if ((panelMemberNumber !== null && (typeof Player?.MemberNumber !== "number" || Player.MemberNumber !== panelMemberNumber)) ||
+      (panelPlayer !== null && Player !== panelPlayer)) {
     exitToExtensionsList();
     return;
   }
@@ -750,6 +759,7 @@ function openPanel(fromExtension: boolean): void {
   activePage = "overview";
   lockEditor = null;
   panelMemberNumber = typeof Player?.MemberNumber === "number" ? Player.MemberNumber : null;
+  panelPlayer = typeof Player !== "undefined" ? Player : null;
   root = node("div");
   root.id = "vl-panel";
   root.tabIndex = -1;
