@@ -76,14 +76,14 @@ export function voidLockRegisterInspectScreen(): boolean {
   if (!roomRegistered && typeof host.ServerPlayerChatRoom?.register === "function") {
     host.ServerPlayerChatRoom.register({
       screen: name as ScreenName,
-      callback: () => host.CurrentScreen === name
+      callback: () => (host.CurrentScreen as string) === name
     });
     roomRegistered = true;
   }
 
   if (!textHookInstalled) {
     textHookInstalled = voidLockHookOptional("TextLoad", VoidLockHookPriority.OVERRIDE, (_args, next) => {
-      if (host.CurrentScreen === name) return undefined;
+      if ((host.CurrentScreen as string) === name) return undefined;
       return next(_args);
     });
   }
