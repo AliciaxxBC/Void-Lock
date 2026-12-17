@@ -150,7 +150,8 @@ export function voidLockRegisterPackets(): void {
     if (data.target !== Player.MemberNumber || !isGroup(data.group)) return;
     let authorised = voidLockHasKey(data.group, sender, Player);
     let result: "unlocked_key" | "unlocked_combination" = "unlocked_key";
-    if (!authorised && voidLockSoleKeyAllowsCombination(voidLockState.locks[data.group]!) &&
+    const lockEntry = voidLockState.locks[data.group];
+    if (!authorised && lockEntry && voidLockSoleKeyAllowsCombination(lockEntry) &&
         typeof data.combination === "string" && data.combination.length > 0) {
       const check = await voidLockCheckCombination(data.group, sender.MemberNumber!, data.combination);
       authorised = check === "ok";

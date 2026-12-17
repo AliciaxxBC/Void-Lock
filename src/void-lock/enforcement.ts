@@ -564,9 +564,17 @@ export function voidLockSetBaseLockInternal(
   actor: Character
 ): boolean {
   if (!target.IsPlayer() || !(VOID_LOCK_BASE_LOCKS as readonly string[]).includes(lock)) return false;
+  const entry = voidLockGetSettings(target, group);
   const item = InventoryGet(target, group);
-  if (!item) return false;
+  if (!entry || !item) return false;
+  const holder = voidLockHolderMember(entry);
   const old = item.Property?.LockedBy;
+  const stampHolder = (candidate: Item | null | undefined): void => {
+    if (!candidate) return;
+    candidate.Property ??= {};
+    candidate.Property.LockMemberNumber = holder;
+    voidLockMark(candidate);
+  };
   return internally(() => {
     try {
       voidLockUnmark(item);
@@ -576,12 +584,11 @@ export function voidLockSetBaseLockInternal(
       if (!current || current.Property?.LockedBy !== lock) {
         if (old && (VOID_LOCK_BASE_LOCKS as readonly string[]).includes(old)) {
           InventoryLock(target, current ?? item, old as AssetLockType, actor);
-          const restored = InventoryGet(target, group);
-          if (restored) voidLockMark(restored);
+          stampHolder(InventoryGet(target, group));
         }
         return false;
       }
-      voidLockMark(current);
+      stampHolder(current);
       return true;
     } catch (error) {
       voidLockLogger.error("Base lock swap failed for " + group + ".", error);
@@ -589,7 +596,7 @@ export function voidLockSetBaseLockInternal(
       if (current && old && (VOID_LOCK_BASE_LOCKS as readonly string[]).includes(old)) {
         try {
           InventoryLock(target, current, old as AssetLockType, actor);
-          voidLockMark(InventoryGet(target, group) ?? current);
+          stampHolder(InventoryGet(target, group) ?? current);
         } catch (restoreError) {
           voidLockLogger.error("Failed to restore the prior base lock.", restoreError);
         }

@@ -5,6 +5,7 @@ import { voidLockAppendLog } from "./log";
 import { voidLockCopyProfileName, voidLockWithProfile } from "./profiles";
 import { voidLockRequestSingleKey, voidLockSendPlaceRequest, voidLockSendUpdateRequest } from "./network";
 import { voidLockGetSettings, voidLockHasKey } from "./registry";
+import { voidLockHolderMember } from "./sole-key";
 import { voidLockWriteStrictMarker, voidLockState, voidLockSaveStorage } from "./storage";
 import type { VoidLockProfile } from "./types";
 
@@ -361,7 +362,7 @@ function pageRemoteLock(): HTMLElement {
   }
   const detail = card("Sealed item", entry.item.name, true);
   detail.append(node("p", "vl-muted", CharacterNickname(target) + " (#" + String(target.MemberNumber) + ") · " + group));
-  detail.append(node("p", "vl-muted", "Current keyholder: #" + String(entry.owner)));
+  detail.append(node("p", "vl-muted", "Current keyholder: #" + String(voidLockHolderMember(entry))));
   detail.append(node("p", "vl-muted", entry.soleKey ? "Single-key mode is already active." : "Single-key mode is not active."));
   const hasKey = voidLockHasKey(group, Player, target);
   detail.append(node("p", "vl-muted", hasKey

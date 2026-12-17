@@ -334,3 +334,5 @@ Stages 2–5 remain intentionally unstarted until stage 1's CI run is checked. V
 - [ ] Stage 3 — Per-lock Strict Mode with wearer-side enforcement.
 - [ ] Stage 4 — Holder locking of Strict Mode while holding the only key, then permanent Strict Mode with a second confirmation.
 - [ ] Stage 5 — Safeword clears lock and strict state, with regression coverage for both existing release hooks.
+
+- Stage 2 follow-up: base-lock replacement and rollback now preserve the canonical holder in `LockMemberNumber`; a stale/missing lock entry cannot reach the combination fallback.
