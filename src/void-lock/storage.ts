@@ -148,3 +148,14 @@ export function voidLockWriteStrictMarker(): void {
   }).ServerAccountUpdate;
   update?.QueueData({ OnlineSharedSettings: shared });
 }
+
+export function voidLockClearStrictMarker(): void {
+  const shared = game.Player?.OnlineSharedSettings;
+  if (!shared || !Object.hasOwn(shared, VOID_LOCK_IDENTITY.strictMarker)) return;
+  delete shared[VOID_LOCK_IDENTITY.strictMarker];
+  const update = (globalThis as typeof globalThis & {
+    ServerAccountUpdate?: { QueueData(data: Record<string, unknown>): void }
+  }).ServerAccountUpdate;
+  update?.QueueData({ OnlineSharedSettings: shared });
+}
+

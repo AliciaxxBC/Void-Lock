@@ -57,7 +57,7 @@ export type VoidLockEventKind = | "locked" | "unlocked_key" | "unlocked_combinat
   | "relocked_remote" | "bypass_blocked" | "wrong_combination" | "combination_lockout"
   | "penalty" | "strict_enabled" | "strict_disabled" | "strict_permanent"
   | "strict_locked" | "strict_unlocked" | "strict_permanent" | "lock_strict_locked" | "lock_strict_permanent" | "config_changed" | "remote_changed"
-  | "remote_undone" | "safeword_restored" | "lock_swapped" | "clock_changed" | "blocked_command" | "timer_paused";
+  | "remote_undone" | "safeword_restored" | "safeword_cleared" | "lock_swapped" | "clock_changed" | "blocked_command" | "timer_paused";
 
 export interface VoidLockEvent {
   id: string;
