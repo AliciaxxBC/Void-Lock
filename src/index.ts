@@ -9,6 +9,7 @@ import { voidLockStartRoomSync, voidLockBroadcastSnapshot } from "./void-lock/ne
 import { voidLockRegisterSettingsMenu } from "./void-lock/ui";
 import { voidLockLoadStorage, voidLockSaveStorage, voidLockWriteStrictMarker } from "./void-lock/storage";
 import { voidLockStartTrustedClock, voidLockTrackOnlineTime } from "./void-lock/clock";
+import { voidLockRegisterInspectScreen } from "./void-lock/inspect";
 
 type LoginPlayer = Character & {
   ExtensionSettings: Record<string, unknown>;
@@ -162,6 +163,8 @@ function diagnose(): DiagnosticReport {
     "ItemPropertiesDecompress",
     "DialogCanUnlock",
     "DialogCanInspectLock",
+    "DialogExtendItem",
+    "TextLoad",
     "DialogGetLockIcon",
     "ElementButton.CreateForAsset",
     "ElementButton._ParseIcons",
@@ -223,6 +226,7 @@ function setupGlobalFeatures(): void {
     });
   }
   reportStep("clock", () => voidLockStartTrustedClock());
+  reportStep("inspect screen", () => voidLockRegisterInspectScreen());
   if (!setup.commands) reportStep("commands", () => voidLockRegisterCommands());
   if (!setup.network) reportStep("network", () => voidLockStartRoomSync());
   // All hooks are installed before login. Missing late-game functions are retried.

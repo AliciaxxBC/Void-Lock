@@ -1,11 +1,13 @@
 import { VOID_LOCK_LIMITS } from "./config";
 import { voidLockCheckCombination, voidLockPlace, voidLockUnlock, voidLockApplyUpdate } from "./actions";
-import { voidLockOnPacket, voidLockSendPacket, voidLockStartMessaging } from "./messaging";
+import { voidLockOnPacket, voidLockOnRequest, voidLockRequest, voidLockSendPacket, voidLockStartMessaging } from "./messaging";
 import { voidLockCanPutOn, voidLockHasKey, voidLockLockGroups } from "./registry";
 import { voidLockApplyPublicStorage, voidLockPublicStorage, voidLockSaveStorage, voidLockState, voidLockWriteStrictMarker } from "./storage";
 import { voidLockLogger } from "./logging";
 import { voidLockRelationship } from "./relations";
 import { voidLockAppendLog } from "./log";
+import { voidLockPromptSingleKey } from "./consent";
+import { voidLockCanGrantSingleKey, voidLockGrantSingleKey } from "./sole-key";
 import { voidLockBlockDecision, voidLockGetBlockMinimumRole, voidLockSetBlockControl, type VoidLockBlockKind } from "./block-controls";
 import type { VoidLockUpdate } from "./updates";
 
@@ -54,10 +56,80 @@ function respond(member: number, name: string, data: Record<string, unknown>): v
   voidLockSendPacket(name, data, member);
 }
 
+
+export type VoidLockSingleKeyRequestResult =
+  | { ok: true; accepted: boolean; reason?: "declined" }
+  | { ok: false; accepted: false; reason: "timeout" | "invalid" };
+
+export async function voidLockRequestSingleKey(
+  wearer: Character,
+  group: Group
+): Promise<VoidLockSingleKeyRequestResult> {
+  const member = wearer.MemberNumber;
+  if (typeof member !== "number" || wearer.IsPlayer() ||
+      !ChatRoomCharacter?.some((character) => character.MemberNumber === member)) {
+    return { ok: false, accepted: false, reason: "invalid" };
+  }
+  const response = await voidLockRequest<{ accepted?: unknown }>(
+    "request-single-key",
+    member,
+    { target: member, group },
+    { transport: "packet", timeoutMs: VOID_LOCK_LIMITS.remoteTimeoutMs }
+  );
+  if (!response.ok) return { ok: false, accepted: false, reason: response.reason };
+  return {
+    ok: true,
+    accepted: response.data?.accepted === true,
+    ...(response.data?.accepted === true ? {} : { reason: "declined" as const })
+  };
+}
+
 export function voidLockRegisterPackets(): void {
   voidLockStartMessaging();
   if (started) return;
   started = true;
+
+  voidLockOnRequest<{ target?: unknown; group?: unknown }>("request-single-key", async (data, sender) => {
+    const group = isGroup(data.group) ? data.group : null;
+    const character = sender.character;
+    const entry = group ? voidLockState.locks[group] : undefined;
+    const context = {
+      wearerMember: Player.MemberNumber,
+      targetMember: data.target,
+      senderMember: sender.memberNumber,
+      senderCharacterMember: character?.MemberNumber,
+      senderIsPlayer: character?.IsPlayer() ?? false,
+      senderHasKey: !!(group && character && voidLockHasKey(group, character, Player))
+    };
+    if (!group || !entry || !character || !voidLockCanGrantSingleKey(entry, context)) {
+      return { accepted: false, reason: "invalid" };
+    }
+
+    const accepted = await voidLockPromptSingleKey(sender.name, sender.memberNumber, group, entry.item.name);
+    if (!accepted) return { accepted: false, reason: "declined" };
+
+    const latest = voidLockState.locks[group];
+    const stillValid = latest && voidLockCanGrantSingleKey(latest, {
+      ...context,
+      senderHasKey: voidLockHasKey(group, character, Player)
+    });
+    if (!latest || !stillValid || !voidLockGrantSingleKey(latest, sender.memberNumber)) {
+      return { accepted: false, reason: "stale" };
+    }
+
+    const item = InventoryGet(Player, group);
+    if (item) {
+      item.Property ??= {};
+      item.Property.LockMemberNumber = sender.memberNumber;
+    }
+    voidLockState.log = voidLockAppendLog(voidLockState.log, {
+      kind: "config_changed", group, by: sender.memberNumber, detail: "single key granted"
+    });
+    voidLockSaveStorage();
+    try { ChatRoomCharacterUpdate(Player); } catch { /* The public state snapshot below remains authoritative. */ }
+    voidLockBroadcastSnapshot();
+    return { accepted: true };
+  });
 
   voidLockOnPacket<{ snapshot?: unknown }>("vl-snapshot", (data, sender) => {
     if (isRecord(data?.snapshot)) voidLockApplyPublicStorage(sender, data.snapshot);

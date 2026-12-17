@@ -286,3 +286,26 @@ Other written files: `src/index.ts`, `src/assets/void-lock.svg`, `tests/core/{ro
 
 - No real Bondage Club client or headless Bondage Club runtime was available in this task. The source and CI changes cannot certify game UI or lock enforcement until the in-game diagnostic and lock tests are run.
 - The full Divine Padlock feature set is not complete. Use the per-file table above: Working means source counterpart present, Broken/partial means incomplete parity, Missing means not yet implemented. In particular BCX and WCE adapters, full anti-cheat/anti-deaf parity, complete remote wardrobe edit/undo flow, full profile/editor actions, complete translations, room badge, telemetry, release alerts and upstream test coverage remain incomplete or absent.
+
+
+## Keyholder request flow — 17 December 2026
+
+### Stage 1 — Lock Info and single-key request
+
+- [x] Created a fresh work branch from the current `main` head; did not base the work on the older feature branch.
+- [x] Added the Void Lock Lock Info screen route and intercepted inspection of Void Lock seals only.
+- [x] Added **Request Single Key** to the remote lock information screen.
+- [x] The wearer receives a distinct Accept / Decline prompt. Closing, dismissing or timing out the prompt declines; the requester also treats a missing reply as decline.
+- [x] The wearer validates the target member, authenticated request sender, sender-character member number, and current key permission before changing the lock.
+- [x] The accepted requester becomes the recorded holder; the response is correlated to the intended wearer by the existing request transport.
+- [ ] GitHub Actions validation for the stage 1 commit: pending.
+- [ ] Real Bondage Club client verification: pending; CI cannot validate the game screen lifecycle.
+
+### Remaining requested stages
+
+- [ ] Stage 2 — Enforce sole-keyholder-only unlocking through every unlock and restoration path using one canonical holder identity.
+- [ ] Stage 3 — Per-lock Strict Mode with wearer-side enforcement.
+- [ ] Stage 4 — Holder locking of Strict Mode while holding the only key, then permanent Strict Mode with a second confirmation.
+- [ ] Stage 5 — Safeword clears the lock and strict state, with regression coverage for both existing release hooks.
+
+Stages 2–5 remain intentionally unstarted until stage 1's CI run is checked. Void Lock remains separately namespaced and does not import or modify Divine Padlock runtime state.
