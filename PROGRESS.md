@@ -286,3 +286,125 @@ Other written files: `src/index.ts`, `src/assets/void-lock.svg`, `tests/core/{ro
 
 - No real Bondage Club client or headless Bondage Club runtime was available in this task. The source and CI changes cannot certify game UI or lock enforcement until the in-game diagnostic and lock tests are run.
 - The full Divine Padlock feature set is not complete. Use the per-file table above: Working means source counterpart present, Broken/partial means incomplete parity, Missing means not yet implemented. In particular BCX and WCE adapters, full anti-cheat/anti-deaf parity, complete remote wardrobe edit/undo flow, full profile/editor actions, complete translations, room badge, telemetry, release alerts and upstream test coverage remain incomplete or absent.
+
+
+## Keyholder request flow — 17 December 2026
+
+### Stage 1 — Lock Info and single-key request
+
+<badge>Completed</badge>
+
+- Implementation commit: `d77b554401ce04efedeb149a1ecebbdf1aaab555`.
+- CI type-fix commit: `0b43e762537253c3775d5cb59388d9d42f003963`.
+- Actions run #158: passed (typecheck, 53 tests, identity audit, mock-loader, build and smoke).
+
+- [x] Created a fresh work branch from the current `main` head; did not base the work on the older feature branch.
+- [x] Added the Void Lock Lock Info screen route and intercepted inspection of Void Lock seals only.
+- [x] Added **Request Single Key** to the remote lock information screen.
+- [x] The wearer receives a distinct Accept / Decline prompt. Closing, dismissing or timing out the prompt declines; the requester also treats a missing reply as decline.
+- [x] The wearer validates the target member, authenticated request sender, sender-character member number, and current key permission before changing the lock.
+- [x] The accepted requester becomes the recorded holder; the response is correlated to the intended wearer by the existing request transport.
+- [x] GitHub Actions validation passed on commit `0b43e762537253c3775d5cb59388d9d42f003963` (run #158): typecheck, 53 Vitest cases, identity audit (71 files), mock-loader, bundle build and smoke check.
+- [ ] Real Bondage Club client verification: pending; CI cannot validate the game screen lifecycle.
+
+### Remaining requested stages
+
+- [ ] Stage 2 — Enforce sole-keyholder-only unlocking through every unlock and restoration path using one canonical holder identity.
+- [ ] Stage 3 — Per-lock Strict Mode with wearer-side enforcement.
+- [ ] Stage 4 — Holder locking of Strict Mode while holding the only key, then permanent Strict Mode with a second confirmation.
+- [ ] Stage 5 — Safeword clears the lock and strict state, with regression coverage for both existing release hooks.
+
+Stages 2–5 remain intentionally unstarted until stage 1's CI run is checked. Void Lock remains separately namespaced and does not import or modify Divine Padlock runtime state.
+
+- Initial stage 1 Actions run #157 failed at typecheck in `src/void-lock/inspect.ts`; fixed in `0b43e762537253c3775d5cb59388d9d42f003963`. Rerun #158 passed all automated gates.
+
+
+### Stage 2 — Sole-key identity and unlock enforcement
+
+<badge>Completed</badge>
+
+- Implementation commits: `677ec0ea850d51e6ad923bad415d3554dc187c9f`, `34af30b629582527e034f20a0b189c9b3e3cc160`.
+- Actions run #160: passed all verification steps; 53 tests and all source/build/audit gates passed.
+
+- [x] Define `entry.owner` as the single canonical holder identity via `voidLockHolderMember`.
+- [x] In sole-key mode, only the canonical holder passes key authorization; wearer, relationship-owner status, and extra member-number grants do not bypass it.
+- [x] Combination-code fallback is disabled for sole-key locks; the holder uses the holder-key path.
+- [x] Lock restoration stamps `LockMemberNumber` from the same canonical holder identity.
+- [x] Added regression tests for holder identity, non-holder denial and combination bypass denial.
+- [x] GitHub Actions validation passed on commit `34af30b629582527e034f20a0b189c9b3e3cc160` (run #160).
+- [ ] Real Bondage Club client verification: pending.
+
+### Remaining requested stages
+
+- [ ] Stage 3 — Per-lock Strict Mode with wearer-side enforcement.
+- [ ] Stage 4 — Holder locking of Strict Mode while holding the only key, then permanent Strict Mode with a second confirmation.
+- [ ] Stage 5 — Safeword clears lock and strict state, with regression coverage for both existing release hooks.
+
+- Stage 2 follow-up: base-lock replacement and rollback now preserve the canonical holder in `LockMemberNumber`; a stale/missing lock entry cannot reach the combination fallback.
+
+
+### Stage 3 — Per-lock Strict Mode
+
+<badge>Completed</badge>
+
+- Implementation commit: `1c43bf073701a9d7152955a63e700c33c5acaf9b`.
+- Actions run #161: passed all verification steps.
+
+- [x] Add an independently stored `strict` flag per lock; keep the existing character-wide Strict Mode separate.
+- [x] Add a per-lock Strict Mode toggle to that lock's settings screen.
+- [x] Only the recorded holder can unlock or remove a strict lock; combination-code unlock is disabled for that lock.
+- [x] Apply strict anti-cheat command/button settings to the affected lock through the wearer-side registry.
+- [x] Remote holder requests for per-lock Strict Mode are accepted only from the recorded holder and require wearer-side confirmation.
+- [x] Per-lock strict state is preserved in snapshots, but excluded from multi-lock settings sync so changing one lock does not silently change other locks.
+- [x] Fix local lock-settings saving to apply on the wearer instead of sending a self-addressed packet that the messaging layer correctly ignores.
+- [x] GitHub Actions validation passed on commit `1c43bf073701a9d7152955a63e700c33c5acaf9b` (run #161).
+- [ ] Real Bondage Club client verification: pending.
+
+### Remaining requested stages
+
+- [ ] Stage 4 — Holder locking of Strict Mode while holding the only key, then permanent Strict Mode with a second confirmation.
+- [ ] Stage 5 — Safeword clears lock and strict state, with regression coverage for both existing release hooks.
+
+
+### Stage 4 — Holder-locked and permanent per-lock Strict Mode
+
+<badge>Completed</badge>
+
+- Implementation commit: `f746d2ac98bd3982bbae7a65b97c819b92c3f852`.
+- Test-fix / CI rerun commit: `d3157183f03e5817535e3e2fd374397fb2fd3452`.
+- Actions run #164: passed all verification steps.
+
+- [x] Add per-lock locked-by identity and permanent state, separate from character-wide Strict Mode.
+- [x] Only the current sole keyholder can request the lock step, and only after per-lock Strict Mode is enabled.
+- [x] The wearer validates the request sender, target, group, sole-key state and holder identity, then gives a dedicated confirmation before locking Strict Mode.
+- [x] The lock step prevents the wearer from disabling that lock's Strict Mode in the settings flow.
+- [x] A second permanent action is only available to the same holder after the lock step; the holder must confirm locally and the wearer must confirm separately.
+- [x] Per-lock locked/permanent state is included in lock snapshots and excluded from shared settings sync.
+- [x] Added regression coverage for holder identity, required first step, second confirmation order, persistence, invalid identities and sync isolation.
+- [x] GitHub Actions validation passed on commit `d3157183f03e5817535e3e2fd374397fb2fd3452` (run #164).
+- [ ] Real Bondage Club client verification: pending.
+
+### Remaining requested stage
+
+- [ ] Stage 5 — Safeword clears locks, sole-key and strict state, with regression coverage against both existing release hooks.
+
+- Stage 4 first CI run (#163) caught a TypeScript test assertion accessing deliberately omitted sync-config fields; the assertions now inspect the sanitized runtime object shape. Awaiting rerun.
+
+
+### Stage 5 — Safeword clears Void Lock state
+
+<badge>Completed</badge>
+
+- Implementation commit: `04bb2d1b5135214a3d71d2b3dde9c95771f9c7e9`.
+- Actions run #168: passed all verification steps.
+
+- [x] Clear all active Void Lock locks, sole-key assignments, per-lock Strict Mode/holder/permanent flags, global Strict Mode, sync assignments and combination attempt state before the game release function runs.
+- [x] Remove the permanent Strict Mode account marker and saved per-item Void Lock markers before release.
+- [x] Broadcast the cleared lock snapshot to room participants and persist the cleared wearer state.
+- [x] Preserve both existing Bondage Club release hook names (`ChatRoomSafewordRevert` and `ChatRoomSafewordRelease`); both call the same idempotent clear-before-release path.
+- [x] Remove the previous delayed safeword snapshot restoration so the original release is no longer reversed by Void Lock.
+- [x] Add regression tests for each release hook path, clear-before-release ordering, complete state removal and repeated-hook idempotency.
+- [x] GitHub Actions validation passed on commit `04bb2d1b5135214a3d71d2b3dde9c95771f9c7e9` (run #168).
+- [ ] Real Bondage Club client verification: pending.
+
+All five requested implementation stages are complete on this branch. The five stage-specific Actions runs passed. Real Bondage Club client verification remains a separate manual check; the feature-branch Pages deployment is skipped by design.

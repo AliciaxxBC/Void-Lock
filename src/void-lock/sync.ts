@@ -28,11 +28,20 @@ export function voidLockMaterializeSync(configs: readonly VoidLockSyncConfig[], 
   const config = configs.find((candidate) => candidate.groups.includes(group));
   if (!config) return entry;
   const { groups: _groups, ...settings } = config;
-  return { ...settings, item: entry.item, owner: entry.owner, placedAt: entry.placedAt };
+  return {
+    ...settings,
+    ...(entry.strict !== undefined ? { strict: entry.strict } : {}),
+    ...(entry.strictLockedBy !== undefined ? { strictLockedBy: entry.strictLockedBy } : {}),
+    ...(entry.strictLockedByName !== undefined ? { strictLockedByName: entry.strictLockedByName } : {}),
+    ...(entry.strictPermanent === true ? { strictPermanent: true } : {}),
+    item: entry.item,
+    owner: entry.owner,
+    placedAt: entry.placedAt
+  };
 }
 
 
-export type VoidLockSyncPatch = Omit<Partial<VoidLockEntry>, "unlockTime"> & { unlockTime?: number | null };
+export type VoidLockSyncPatch = Omit<Partial<VoidLockEntry>, "unlockTime" | "strict"> & { unlockTime?: number | null };
 
 export function voidLockSyncPatchFromUpdate(update: Partial<VoidLockUpdate>): VoidLockSyncPatch {
   const keys = [

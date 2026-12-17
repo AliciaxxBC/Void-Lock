@@ -3,7 +3,7 @@ import { VOID_LOCK_ASSET_IMAGE } from "./asset";
 import { voidLockHookOptional, VoidLockHookPriority } from "./mod";
 import { voidLockLogger } from "./logging";
 import { voidLockGetSettings, voidLockHasKey, voidLockIsMarked, voidLockMark, voidLockUnmark } from "./registry";
-import { voidLockState, voidLockSaveStorage, voidLockStorageFor } from "./storage";
+import { voidLockClearStrictMarker, voidLockPublicStorage, voidLockState, voidLockSaveStorage, voidLockStorageFor } from "./storage";
 import { voidLockAppendLog } from "./log";
 import { voidLockCanPutOn, voidLockSaveItem } from "./registry";
 import { voidLockSendPacket } from "./messaging";
@@ -13,6 +13,8 @@ import { voidLockFilterSpeechOriginal } from "./anti-deaf";
 import { voidLockDeserializeMarker, voidLockSerializeMarker } from "./marker";
 import { voidLockBlockedCommand, VOID_LOCK_STRICT_BLOCKED_COMMANDS } from "./command-rules";
 import type { VoidLockEntry, VoidLockSavedItem } from "./types";
+import { voidLockHolderMember } from "./sole-key";
+import { VOID_LOCK_SAFEWORD_HOOKS, voidLockRunSafewordRelease } from "./safeword";
 
 type Group = AssetGroupItemName;
 let started = false;
@@ -64,7 +66,7 @@ function buildOriginal(group: Group, saved: VoidLockSavedItem): Item | null {
 function stampLock(item: Item, entry: VoidLockEntry): boolean {
   item.Property ??= {};
   item.Property.LockedBy = baseLock(entry);
-  item.Property.LockMemberNumber = entry.owner;
+  item.Property.LockMemberNumber = voidLockHolderMember(entry);
   item.Property.Effect = [...new Set([...(item.Property.Effect ?? []), "Lock" as EffectName])];
   (item.Property as NonNullable<Item["Property"]> & { VoidLock?: boolean }).VoidLock = true;
   try {
@@ -161,29 +163,6 @@ export function voidLockEnforcePlayer(force = false): boolean {
   return changed;
 }
 
-function captureWornState(): Record<string, VoidLockSavedItem> {
-  const snapshot: Record<string, VoidLockSavedItem> = {};
-  for (const [group, entry] of Object.entries(voidLockState.locks)) snapshot[group] = structuredClone(entry.item);
-  return snapshot;
-}
-
-function restoreWornState(snapshot: Record<string, VoidLockSavedItem>): void {
-  internally(() => {
-    for (const [rawGroup, saved] of Object.entries(snapshot)) {
-      const group = rawGroup as Group;
-      const lock = voidLockState.locks[rawGroup];
-      const template = buildOriginal(group, saved);
-      if (!template) continue;
-      if (lock && !stampLock(template, lock)) continue;
-      removeSlot(group);
-      Player.Appearance.push(template);
-    }
-    CharacterRefresh(Player);
-    if (typeof ServerPlayerIsInChatRoom === "function" && ServerPlayerIsInChatRoom()) ChatRoomCharacterUpdate(Player);
-    else ServerPlayerAppearanceSync();
-  });
-}
-
 function installChatCommandGuards(): void {
   voidLockHookOptional("ChatRoomSendChat", VoidLockHookPriority.TOP, (args, next) => {
     const raw = typeof args[0] === "string" ? args[0] :
@@ -261,19 +240,19 @@ function installAccountUpdateGuard(): void {
 }
 
 function installSafewordProtection(): void {
-  for (const functionName of ["ChatRoomSafewordRevert", "ChatRoomSafewordRelease"]) {
-    voidLockHookOptional(functionName, VoidLockHookPriority.OBSERVE, (args, next) => {
-      if (!voidLockState.strict) return next(args);
-      const snapshot = captureWornState();
-      try {
-        return next(args);
-      } finally {
-        setTimeout(() => {
-          restoreWornState(snapshot);
-          voidLockState.log = voidLockAppendLog(voidLockState.log, { kind: "safeword_restored" });
-          voidLockSaveStorage();
-        }, 500);
-      }
+  for (const functionName of VOID_LOCK_SAFEWORD_HOOKS) {
+    voidLockHookOptional(functionName, VoidLockHookPriority.TOP, (args, next) => {
+      return voidLockRunSafewordRelease(voidLockState, () => {
+        // Remove persisted item markers before the game's original release hooks run.
+        for (const item of [...Player.Appearance]) {
+          if (voidLockIsMarked(item)) voidLockUnmark(item);
+        }
+        voidLockClearStrictMarker();
+        voidLockSaveStorage();
+        if (typeof ServerPlayerIsInChatRoom === "function" && ServerPlayerIsInChatRoom()) {
+          voidLockSendPacket("snapshot", { snapshot: voidLockPublicStorage() });
+        }
+      }, () => next(args));
     });
   }
 }
@@ -563,9 +542,17 @@ export function voidLockSetBaseLockInternal(
   actor: Character
 ): boolean {
   if (!target.IsPlayer() || !(VOID_LOCK_BASE_LOCKS as readonly string[]).includes(lock)) return false;
+  const entry = voidLockGetSettings(target, group);
   const item = InventoryGet(target, group);
-  if (!item) return false;
+  if (!entry || !item) return false;
+  const holder = voidLockHolderMember(entry);
   const old = item.Property?.LockedBy;
+  const stampHolder = (candidate: Item | null | undefined): void => {
+    if (!candidate) return;
+    candidate.Property ??= {};
+    candidate.Property.LockMemberNumber = holder;
+    voidLockMark(candidate);
+  };
   return internally(() => {
     try {
       voidLockUnmark(item);
@@ -575,12 +562,11 @@ export function voidLockSetBaseLockInternal(
       if (!current || current.Property?.LockedBy !== lock) {
         if (old && (VOID_LOCK_BASE_LOCKS as readonly string[]).includes(old)) {
           InventoryLock(target, current ?? item, old as AssetLockType, actor);
-          const restored = InventoryGet(target, group);
-          if (restored) voidLockMark(restored);
+          stampHolder(InventoryGet(target, group));
         }
         return false;
       }
-      voidLockMark(current);
+      stampHolder(current);
       return true;
     } catch (error) {
       voidLockLogger.error("Base lock swap failed for " + group + ".", error);
@@ -588,7 +574,7 @@ export function voidLockSetBaseLockInternal(
       if (current && old && (VOID_LOCK_BASE_LOCKS as readonly string[]).includes(old)) {
         try {
           InventoryLock(target, current, old as AssetLockType, actor);
-          voidLockMark(InventoryGet(target, group) ?? current);
+          stampHolder(InventoryGet(target, group) ?? current);
         } catch (restoreError) {
           voidLockLogger.error("Failed to restore the prior base lock.", restoreError);
         }

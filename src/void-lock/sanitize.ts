@@ -70,9 +70,15 @@ export function voidLockSanitizeEntry(
 
   for (const key of [
     "onlineTimer", "removeOnTimer", "hideTimer", "lockOutfit", "opaque",
-    "preventCheatButtons", "preventCheatCommands", "soleKey"
+    "preventCheatButtons", "preventCheatCommands", "soleKey", "strict"
   ] as const) {
     if (typeof raw[key] === "boolean") entry[key] = raw[key];
+  }
+  if (entry.strict === true && entry.soleKey === true &&
+      safeInteger(raw.strictLockedBy) && raw.strictLockedBy === entry.owner) {
+    entry.strictLockedBy = raw.strictLockedBy;
+    if (typeof raw.strictLockedByName === "string") entry.strictLockedByName = raw.strictLockedByName.slice(0, 50);
+    if (raw.strictPermanent === true) entry.strictPermanent = true;
   }
 
   if (typeof raw.penaltyMinutes === "number" && Number.isInteger(raw.penaltyMinutes) &&
@@ -127,7 +133,8 @@ export function voidLockSanitizeSynced(raw: unknown): VoidLockSyncConfig[] {
       ...config
     }, { allowCombination: false });
     if (!pseudoEntry) continue;
-    const { item: _item, owner: _owner, placedAt: _placedAt, ...settings } = pseudoEntry;
+    const { item: _item, owner: _owner, placedAt: _placedAt, strict: _strict, strictLockedBy: _lockedBy,
+      strictLockedByName: _lockedByName, strictPermanent: _permanent, ...settings } = pseudoEntry;
     output.push({ ...settings, groups });
   }
   return output;

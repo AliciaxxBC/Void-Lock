@@ -38,9 +38,13 @@ export interface VoidLockEntry {
   preventCheatCommands?: boolean;
   penaltyMinutes?: number;
   soleKey?: boolean;
+  strict?: boolean;
+  strictLockedBy?: number;
+  strictLockedByName?: string;
+  strictPermanent?: boolean;
 }
 
-export interface VoidLockSyncConfig extends Omit<VoidLockEntry, "item" | "owner" | "placedAt"> {
+export interface VoidLockSyncConfig extends Omit<VoidLockEntry, "item" | "owner" | "placedAt" | "strict" | "strictLockedBy" | "strictLockedByName" | "strictPermanent"> {
   groups: string[];
 }
 
@@ -52,8 +56,8 @@ export interface VoidLockProfile extends Omit<VoidLockSyncConfig, "groups"> {
 export type VoidLockEventKind = | "locked" | "unlocked_key" | "unlocked_combination" | "unlocked_timer" | "restored"
   | "relocked_remote" | "bypass_blocked" | "wrong_combination" | "combination_lockout"
   | "penalty" | "strict_enabled" | "strict_disabled" | "strict_permanent"
-  | "strict_locked" | "strict_unlocked" | "strict_permanent" | "config_changed" | "remote_changed"
-  | "remote_undone" | "safeword_restored" | "lock_swapped" | "clock_changed" | "blocked_command" | "timer_paused";
+  | "strict_locked" | "strict_unlocked" | "strict_permanent" | "lock_strict_locked" | "lock_strict_permanent" | "config_changed" | "remote_changed"
+  | "remote_undone" | "safeword_restored" | "safeword_cleared" | "lock_swapped" | "clock_changed" | "blocked_command" | "timer_paused";
 
 export interface VoidLockEvent {
   id: string;

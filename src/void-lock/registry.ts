@@ -4,6 +4,7 @@ import { voidLockCanHoldKey, voidLockCanPut, voidLockRelationshipRank } from "./
 import { voidLockRelationship, voidLockIsOwner } from "./relations";
 import { voidLockMaterializeSync, voidLockPruneSync } from "./sync";
 import { voidLockState, voidLockStorageFor } from "./storage";
+import { voidLockHolderMember, voidLockHolderOnlyAllowsUnlock } from "./sole-key";
 
 type Group = AssetGroupItemName;
 type CharacterLike = Character & { VoidLock?: unknown };
@@ -22,7 +23,9 @@ export function voidLockGetSettings(target: CharacterLike, group: Group): VoidLo
   const entry = storage?.locks[group];
   if (!entry) return null;
   const materialized = voidLockMaterializeSync(storage?.synced ?? [], group, entry);
-  return storage?.strict ? { ...materialized, preventCheatButtons: true, preventCheatCommands: true } : materialized;
+  return storage?.strict || materialized.strict === true
+    ? { ...materialized, preventCheatButtons: true, preventCheatCommands: true }
+    : materialized;
 }
 
 export function voidLockIsMarked(item: Item | null | undefined): boolean {
@@ -88,10 +91,13 @@ export function voidLockHasKey(group: Group, actor: CharacterLike, wearer: Chara
   if (typeof actor.MemberNumber !== "number" || actor.CanInteract?.() === false) return false;
   const entry = voidLockGetSettings(wearer, group);
   if (!entry) return false;
+  // Sole-key and per-lock Strict Mode both pin unlock authority to the recorded holder.
+  if (entry.soleKey === true || entry.strict === true) {
+    return voidLockHolderOnlyAllowsUnlock(entry, actor.MemberNumber);
+  }
   if (actor.MemberNumber === wearer.MemberNumber && entry.owner === actor.MemberNumber) return voidLockSelfSetupEndsAt(wearer, group) !== null;
   const relation = voidLockRelationship(wearer, actor);
-  if (entry.soleKey && entry.owner !== wearer.MemberNumber) return actor.MemberNumber === entry.owner || voidLockIsOwner(wearer, actor);
-  if (actor.MemberNumber === entry.owner || entry.memberNumbers?.includes(actor.MemberNumber)) return true;
+  if (actor.MemberNumber === voidLockHolderMember(entry) || entry.memberNumbers?.includes(actor.MemberNumber)) return true;
   return voidLockCanHoldKey(entry.minimumRole, relation);
 }
 

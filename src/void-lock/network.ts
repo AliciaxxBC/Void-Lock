@@ -1,12 +1,15 @@
 import { VOID_LOCK_LIMITS } from "./config";
 import { voidLockCheckCombination, voidLockPlace, voidLockUnlock, voidLockApplyUpdate } from "./actions";
-import { voidLockOnPacket, voidLockSendPacket, voidLockStartMessaging } from "./messaging";
+import { voidLockOnPacket, voidLockOnRequest, voidLockRequest, voidLockSendPacket, voidLockStartMessaging } from "./messaging";
 import { voidLockCanPutOn, voidLockHasKey, voidLockLockGroups } from "./registry";
 import { voidLockApplyPublicStorage, voidLockPublicStorage, voidLockSaveStorage, voidLockState, voidLockWriteStrictMarker } from "./storage";
 import { voidLockLogger } from "./logging";
 import { voidLockRelationship } from "./relations";
 import { voidLockAppendLog } from "./log";
+import { voidLockPromptSingleKey } from "./consent";
+import { voidLockCanGrantSingleKey, voidLockGrantSingleKey, voidLockHolderMember, voidLockAllowsCombinationUnlock } from "./sole-key";
 import { voidLockBlockDecision, voidLockGetBlockMinimumRole, voidLockSetBlockControl, type VoidLockBlockKind } from "./block-controls";
+import { voidLockCanLockPerLockStrict, voidLockCanMakePerLockStrictPermanent, voidLockApplyPerLockStrictAction } from "./strict-lock";
 import type { VoidLockUpdate } from "./updates";
 
 type Group = AssetGroupItemName;
@@ -50,14 +53,93 @@ export function voidLockSendStrictRequest(wearer: Character, action: "enable" | 
   voidLockSendPacket("request-strict", { target: wearer.MemberNumber, action }, wearer.MemberNumber);
 }
 
+export function voidLockSendPerLockStrictRequest(
+  wearer: Character,
+  group: Group,
+  action: "lock" | "permanent"
+): void {
+  if (typeof wearer.MemberNumber !== "number") return;
+  voidLockSendPacket("request-lock-strict", { target: wearer.MemberNumber, group, action }, wearer.MemberNumber);
+}
+
 function respond(member: number, name: string, data: Record<string, unknown>): void {
   voidLockSendPacket(name, data, member);
+}
+
+
+export type VoidLockSingleKeyRequestResult =
+  | { ok: true; accepted: boolean; reason?: "declined" }
+  | { ok: false; accepted: false; reason: "timeout" | "invalid" };
+
+export async function voidLockRequestSingleKey(
+  wearer: Character,
+  group: Group
+): Promise<VoidLockSingleKeyRequestResult> {
+  const member = wearer.MemberNumber;
+  if (typeof member !== "number" || wearer.IsPlayer() ||
+      !ChatRoomCharacter?.some((character) => character.MemberNumber === member)) {
+    return { ok: false, accepted: false, reason: "invalid" };
+  }
+  const response = await voidLockRequest<{ accepted?: unknown }>(
+    "request-single-key",
+    member,
+    { target: member, group },
+    { transport: "packet", timeoutMs: VOID_LOCK_LIMITS.remoteTimeoutMs }
+  );
+  if (!response.ok) return { ok: false, accepted: false, reason: response.reason };
+  return {
+    ok: true,
+    accepted: response.data?.accepted === true,
+    ...(response.data?.accepted === true ? {} : { reason: "declined" as const })
+  };
 }
 
 export function voidLockRegisterPackets(): void {
   voidLockStartMessaging();
   if (started) return;
   started = true;
+
+  voidLockOnRequest<{ target?: unknown; group?: unknown }>("request-single-key", async (data, sender) => {
+    const group = isGroup(data.group) ? data.group : null;
+    const character = sender.character;
+    const entry = group ? voidLockState.locks[group] : undefined;
+    const context = {
+      wearerMember: Player.MemberNumber,
+      targetMember: data.target,
+      senderMember: sender.memberNumber,
+      senderCharacterMember: character?.MemberNumber,
+      senderIsPlayer: character?.IsPlayer() ?? false,
+      senderHasKey: !!(group && character && voidLockHasKey(group, character, Player))
+    };
+    if (!group || !entry || !character || !voidLockCanGrantSingleKey(entry, context)) {
+      return { accepted: false, reason: "invalid" };
+    }
+
+    const accepted = await voidLockPromptSingleKey(sender.name, sender.memberNumber, group, entry.item.name);
+    if (!accepted) return { accepted: false, reason: "declined" };
+
+    const latest = voidLockState.locks[group];
+    const stillValid = latest && voidLockCanGrantSingleKey(latest, {
+      ...context,
+      senderHasKey: voidLockHasKey(group, character, Player)
+    });
+    if (!latest || !stillValid || !voidLockGrantSingleKey(latest, sender.memberNumber)) {
+      return { accepted: false, reason: "stale" };
+    }
+
+    const item = InventoryGet(Player, group);
+    if (item) {
+      item.Property ??= {};
+      item.Property.LockMemberNumber = voidLockHolderMember(latest);
+    }
+    voidLockState.log = voidLockAppendLog(voidLockState.log, {
+      kind: "config_changed", group, by: sender.memberNumber, detail: "single key granted"
+    });
+    voidLockSaveStorage();
+    try { ChatRoomCharacterUpdate(Player); } catch { /* The public state snapshot below remains authoritative. */ }
+    voidLockBroadcastSnapshot();
+    return { accepted: true };
+  });
 
   voidLockOnPacket<{ snapshot?: unknown }>("vl-snapshot", (data, sender) => {
     if (isRecord(data?.snapshot)) voidLockApplyPublicStorage(sender, data.snapshot);
@@ -78,7 +160,9 @@ export function voidLockRegisterPackets(): void {
     if (data.target !== Player.MemberNumber || !isGroup(data.group)) return;
     let authorised = voidLockHasKey(data.group, sender, Player);
     let result: "unlocked_key" | "unlocked_combination" = "unlocked_key";
-    if (!authorised && typeof data.combination === "string" && data.combination.length > 0) {
+    const lockEntry = voidLockState.locks[data.group];
+    if (!authorised && lockEntry && voidLockAllowsCombinationUnlock(lockEntry) &&
+        typeof data.combination === "string" && data.combination.length > 0) {
       const check = await voidLockCheckCombination(data.group, sender.MemberNumber!, data.combination);
       authorised = check === "ok";
       result = "unlocked_combination";
@@ -97,6 +181,57 @@ export function voidLockRegisterPackets(): void {
     const ok = await voidLockApplyUpdate(Player, data.group, sender, data.update as VoidLockUpdate);
     respond(sender.MemberNumber!, "vl-update-result", { group: data.group, ok });
     if (ok) voidLockBroadcastSnapshot();
+  });
+
+  voidLockOnPacket<{ target?: unknown; group?: unknown; action?: unknown }>("vl-request-lock-strict", (data, sender) => {
+    const member = sender.MemberNumber;
+    if (data.target !== Player.MemberNumber || !isGroup(data.group) ||
+        (data.action !== "lock" && data.action !== "permanent") ||
+        !Number.isSafeInteger(member) || (member as number) < 0 || sender.IsPlayer() ||
+        !ChatRoomCharacter?.some((character) => character.MemberNumber === member && character === sender)) return;
+
+    const group = data.group;
+    const action = data.action;
+    const entry = voidLockState.locks[group];
+    if (!entry) {
+      respond(member as number, "vl-lock-strict-result", { group, action, ok: false, reason: "missing" });
+      return;
+    }
+    const allowed = action === "lock"
+      ? voidLockCanLockPerLockStrict(entry, member)
+      : voidLockCanMakePerLockStrictPermanent(entry, member);
+    if (!allowed) {
+      respond(member as number, "vl-lock-strict-result", { group, action, ok: false, reason: "permission" });
+      return;
+    }
+
+    const prompt = action === "lock"
+      ? CharacterNickname(sender) + " requests to lock Strict Mode for " + group +
+        ". You will not be able to disable Strict Mode for this lock. Allow this?"
+      : CharacterNickname(sender) + " requests permanent Strict Mode for " + group +
+        ". This cannot be disabled through Void Lock. Allow this permanently?";
+    if (!confirm(prompt)) {
+      respond(member as number, "vl-lock-strict-result", { group, action, ok: false, reason: "refused" });
+      return;
+    }
+
+    const current = voidLockState.locks[group];
+    const stillAllowed = current && (action === "lock"
+      ? voidLockCanLockPerLockStrict(current, member)
+      : voidLockCanMakePerLockStrictPermanent(current, member));
+    if (!current || !stillAllowed ||
+        !voidLockApplyPerLockStrictAction(current, member, CharacterNickname(sender), action)) {
+      respond(member as number, "vl-lock-strict-result", { group, action, ok: false, reason: "stale" });
+      return;
+    }
+    voidLockState.log = voidLockAppendLog(voidLockState.log, {
+      kind: action === "lock" ? "lock_strict_locked" : "lock_strict_permanent",
+      group,
+      by: member as number
+    });
+    voidLockSaveStorage();
+    respond(member as number, "vl-lock-strict-result", { group, action, ok: true });
+    voidLockBroadcastSnapshot();
   });
 
   voidLockOnPacket<{ target?: unknown; action?: unknown }>("vl-request-strict", (data, sender) => {
@@ -213,6 +348,11 @@ export function voidLockRegisterPackets(): void {
   });
   voidLockOnPacket<{ ok?: unknown }>("vl-strict-result", (data, sender) => {
     voidLockLogger.info("Strict-mode request " + (data.ok === true ? "accepted" : "refused") + " by " + CharacterNickname(sender) + ".");
+  });
+  voidLockOnPacket<{ group?: unknown; action?: unknown; ok?: unknown; reason?: unknown }>("vl-lock-strict-result", (data, sender) => {
+    if (!isGroup(data.group)) return;
+    voidLockLogger.info("Per-lock Strict Mode " + String(data.action) + " request " +
+      (data.ok === true ? "accepted" : "refused") + " by " + CharacterNickname(sender) + ".");
   });
 
   const chatRoomSync = (globalThis as typeof globalThis & { ChatRoomSync?: (...args: unknown[]) => unknown }).ChatRoomSync;

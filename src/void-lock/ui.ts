@@ -1,10 +1,11 @@
 import { VOID_LOCK_IDENTITY, VOID_LOCK_BASE_LOCKS, VOID_LOCK_VERSION } from "./config";
 import { VOID_LOCK_ASSET_IMAGE } from "./asset";
-import { voidLockPlace, voidLockSetCombination, voidLockUnlock } from "./actions";
+import { voidLockApplyUpdate, voidLockPlace, voidLockSetCombination, voidLockUnlock } from "./actions";
 import { voidLockAppendLog } from "./log";
 import { voidLockCopyProfileName, voidLockWithProfile } from "./profiles";
-import { voidLockSendPlaceRequest, voidLockSendUpdateRequest } from "./network";
-import { voidLockGetSettings } from "./registry";
+import { voidLockBroadcastSnapshot, voidLockRequestSingleKey, voidLockSendPerLockStrictRequest, voidLockSendPlaceRequest } from "./network";
+import { voidLockGetSettings, voidLockHasKey } from "./registry";
+import { voidLockHolderMember } from "./sole-key";
 import { voidLockWriteStrictMarker, voidLockState, voidLockSaveStorage } from "./storage";
 import type { VoidLockProfile } from "./types";
 
@@ -137,7 +138,7 @@ const STYLES = String.raw`
  #vl-panel *,#vl-panel *:before,#vl-panel *:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
 `;
-type Page = "overview" | "locks" | "profiles" | "strict" | "activity" | "wardrobe" | "language" | "lock-settings";
+type Page = "overview" | "locks" | "profiles" | "strict" | "activity" | "wardrobe" | "language" | "lock-settings" | "remote-lock";
 const PAGES: Array<{ id: Page; label: string; icon: string }> = [
   { id: "overview", label: "Overview", icon: "overview" },
   { id: "locks", label: "Lock manager", icon: "lock" },
@@ -152,7 +153,7 @@ let main: HTMLElement | null = null;
 let activePage: Page = "overview";
 let toastNode: HTMLDivElement | null = null;
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
-let lockEditor: { group: AssetGroupItemName; minimumRole: NonNullable<VoidLockProfile["minimumRole"]>; baseLock: NonNullable<VoidLockProfile["baseLock"]>; note: string; dirty: boolean } | null = null;
+let lockEditor: { group: AssetGroupItemName; minimumRole: NonNullable<VoidLockProfile["minimumRole"]>; baseLock: NonNullable<VoidLockProfile["baseLock"]>; note: string; strict: boolean; dirty: boolean } | null = null;
 let panelDisposers: Array<() => void> = [];
 let previousBodyOverflow: string | null = null;
 let hostLastRun = 0;
@@ -163,6 +164,8 @@ let hostWatchFrame: number | null = null;
 let panelMemberNumber: number | null = null;
 let panelPlayer: Character | null = null;
 let panelFromExtension = false;
+let panelFromInspect = false;
+let remoteInspect: { target: Character; group: AssetGroupItemName } | null = null;
 
 
 const ICON_PATHS: Record<string, string[]> = {
@@ -246,7 +249,11 @@ function toggle(label: string, description: string, checked: boolean, update: (v
   control.setAttribute("role", "switch");
   control.setAttribute("aria-checked", String(checked));
   control.setAttribute("aria-label", label);
-  control.addEventListener("click", () => update(control.getAttribute("aria-checked") !== "true"));
+  control.addEventListener("click", () => {
+    const next = control.getAttribute("aria-checked") !== "true";
+    control.setAttribute("aria-checked", String(next));
+    update(next);
+  });
   result.append(copy, control);
   return result;
 }
@@ -325,7 +332,7 @@ function pageLocks(): HTMLElement {
     const row = node("article", "vl-item");
     const mark = node("div", "vl-item-mark"); mark.append(iconNode("lock")); row.append(mark);
     const copy = node("div", "vl-item-body");
-    copy.append(node("strong", "", entry.item.name), node("small", "", group + " · Keyholder: " + entry.owner + " · " + (entry.minimumRole ?? "public")));
+    copy.append(node("strong", "", entry.item.name), node("small", "", group + " · Keyholder: " + entry.owner + " · " + (entry.minimumRole ?? "public") + (entry.strict ? " · Strict" : "")));
     if (entry.unlockTime) copy.append(node("small", "", "Unlock: " + new Date(entry.unlockTime).toLocaleString()));
     row.append(copy);
     row.append(button("Unlock", () => {
@@ -339,6 +346,78 @@ function pageLocks(): HTMLElement {
   page.append(list);
   return page;
 }
+
+function pageRemoteLock(): HTMLElement {
+  const inspection = remoteInspect;
+  const target = inspection?.target;
+  const group = inspection?.group;
+  const page = heading("Void Lock / Remote inspection", "Lock information",
+    "Review this seal and request exclusive single-key access from its wearer.");
+  if (!target || !group) {
+    page.append(node("div", "vl-empty", "The inspected lock is no longer available."));
+    page.append(button("Back to room", exitToExtensionsList, "ghost"));
+    return page;
+  }
+  page.append(button("Back to room", exitToExtensionsList, "ghost"));
+  const entry = voidLockGetSettings(target, group);
+  if (!entry) {
+    page.append(node("div", "vl-empty", "Void Lock information has not been shared by this wearer."));
+    return page;
+  }
+  const detail = card("Sealed item", entry.item.name, true);
+  detail.append(node("p", "vl-muted", CharacterNickname(target) + " (#" + String(target.MemberNumber) + ") · " + group));
+  detail.append(node("p", "vl-muted", "Current keyholder: #" + String(voidLockHolderMember(entry))));
+  detail.append(node("p", "vl-muted", entry.soleKey ? "Single-key mode is already active." : "Single-key mode is not active."));
+  detail.append(node("p", "vl-muted", entry.strict ? "Strict Mode is active for this lock." : "Strict Mode is not active for this lock."));
+  if (entry.strictLockedBy !== undefined) {
+    detail.append(node("p", "vl-muted", entry.strictPermanent
+      ? "Strict Mode is permanent for this lock."
+      : "Strict Mode was locked by #" + String(entry.strictLockedBy) + "."));
+  }
+  const hasKey = voidLockHasKey(group, Player, target);
+  detail.append(node("p", "vl-muted", hasKey
+    ? "Your character currently has permission to unlock this seal."
+    : "Your character does not currently hold a key for this seal."));
+  const action = button("Request Single Key", () => {
+    action.disabled = true;
+    void voidLockRequestSingleKey(target, group).then((result) => {
+      if (!root || activePage !== "remote-lock") return;
+      action.disabled = false;
+      if (result.accepted) toast("The wearer accepted. You are now the single keyholder.");
+      else if (result.reason === "timeout") toast("No answer was received. The request was declined.");
+      else if (result.reason === "invalid") toast("The request could not be sent. Check that the wearer is still in the room.");
+      else toast("The wearer declined the single-key request.");
+      renderPage();
+    }).catch((error) => {
+      action.disabled = false;
+      toast("The request failed: " + (error instanceof Error ? error.message : String(error)));
+    });
+  }, "primary");
+  action.disabled = target.IsPlayer() || entry.soleKey === true || !hasKey;
+  const actions = node("div", "vl-actions");
+  actions.append(action);
+
+  const isSoleHolder = !target.IsPlayer() && entry.soleKey === true &&
+    Player.MemberNumber === voidLockHolderMember(entry);
+  if (isSoleHolder && entry.strict === true && entry.strictLockedBy === undefined && !entry.strictPermanent) {
+    actions.append(button("Lock Strict Mode", () => {
+      voidLockSendPerLockStrictRequest(target, group, "lock");
+      toast("Strict Mode lock request sent to the wearer.");
+    }, "danger"));
+  }
+  if (isSoleHolder && entry.strict === true && entry.strictLockedBy === Player.MemberNumber && !entry.strictPermanent) {
+    actions.append(button("Make Strict Mode Permanent", () => {
+      if (!confirm("This will permanently lock Strict Mode for " + entry.item.name +
+          ". It cannot be disabled through Void Lock. Continue?")) return;
+      voidLockSendPerLockStrictRequest(target, group, "permanent");
+      toast("Permanent Strict Mode request sent to the wearer for confirmation.");
+    }, "danger"));
+  }
+  detail.append(actions);
+  page.append(detail);
+  return page;
+}
+
 function openLockDialog(group: AssetGroupItemName): void {
   const entry = voidLockGetSettings(Player, group);
   if (!entry) return;
@@ -347,6 +426,7 @@ function openLockDialog(group: AssetGroupItemName): void {
     minimumRole: entry.minimumRole ?? "public",
     baseLock: entry.baseLock ?? "ExclusivePadlock",
     note: entry.note ?? "",
+    strict: entry.strict === true,
     dirty: false
   };
   activePage = "lock-settings";
@@ -390,17 +470,28 @@ function pageLockSettings(): HTMLElement {
   const noteField = node("div", "vl-field");
   noteField.append(node("label", "", "Private note"), note);
   panel.append(roleField, baseField, noteField);
+  panel.append(toggle("Strict Mode for this lock",
+    "Enforced on the wearer: only the recorded holder can unlock or remove this lock. Combination codes cannot bypass it.",
+    editor.strict, (value) => { editor.strict = value; editor.dirty = true; }));
   const actions = node("div", "vl-actions");
   actions.append(button("Save settings", () => {
-    voidLockSendUpdateRequest(Player, editor.group, {
-      minimumRole: editor.minimumRole,
-      baseLock: editor.baseLock,
-      note: editor.note
-    });
-    lockEditor = null;
-    activePage = "locks";
-    toast("Configuration request sent.");
-    renderPage();
+    void (async () => {
+      const ok = await voidLockApplyUpdate(Player, editor.group, Player, {
+        minimumRole: editor.minimumRole,
+        baseLock: editor.baseLock,
+        note: editor.note,
+        strict: editor.strict
+      });
+      if (!ok) {
+        toast("Void Lock could not save these settings.");
+        return;
+      }
+      voidLockBroadcastSnapshot();
+      lockEditor = null;
+      activePage = "locks";
+      toast("Lock settings saved.");
+      renderPage();
+    })();
   }, "primary"));
   panel.append(actions);
   page.append(panel);
@@ -569,7 +660,8 @@ function renderPage(): void {
     activity: pageActivity,
     wardrobe: pageWardrobe,
     language: pageLanguage,
-    "lock-settings": pageLockSettings
+    "lock-settings": pageLockSettings,
+    "remote-lock": pageRemoteLock
   };
   main.replaceChildren(renderer[activePage]());
   main.scrollTop = previousScrollTop;
@@ -606,9 +698,25 @@ function closePanel(): void {
   panelMemberNumber = null;
   panelPlayer = null;
   panelFromExtension = false;
+  panelFromInspect = false;
+  remoteInspect = null;
 }
 
 function exitToExtensionsList(): void {
+  if (panelFromInspect) {
+    const inRoom = ChatRoomData !== null;
+    closePanel();
+    const host = globalThis as typeof globalThis & {
+      CommonSetScreen?: (screenType: string, screenName: string) => Promise<unknown> | unknown;
+    };
+    try {
+      void Promise.resolve(host.CommonSetScreen?.(inRoom ? "Online" : "Room", inRoom ? "ChatRoom" : "MainHall"))
+        .catch((error) => console.warn("[Void Lock] Could not return from remote inspection.", error));
+    } catch (error) {
+      console.warn("[Void Lock] Could not return from remote inspection.", error);
+    }
+    return;
+  }
   if (!panelFromExtension) {
     closePanel();
     return;
@@ -753,10 +861,12 @@ function voidLockPanelResize(): void {
   updateViewport();
 }
 
-function openPanel(fromExtension: boolean): void {
+function openPanel(fromExtension: boolean, inspection?: { target: Character; group: AssetGroupItemName }): void {
   closePanel();
   panelFromExtension = fromExtension;
-  activePage = "overview";
+  panelFromInspect = !!inspection;
+  remoteInspect = inspection ?? null;
+  activePage = inspection ? "remote-lock" : "overview";
   lockEditor = null;
   panelMemberNumber = typeof Player?.MemberNumber === "number" ? Player.MemberNumber : null;
   panelPlayer = typeof Player !== "undefined" ? Player : null;
@@ -779,9 +889,9 @@ function openPanel(fromExtension: boolean): void {
   brand.append(mark, copy);
   const headerActions = node("div", "vl-head-actions");
   headerActions.append(node("span", "vl-version", "VERSION " + VOID_LOCK_VERSION));
-  const exitButton = button("Exit", exitToExtensionsList, "ghost");
+  const exitButton = button(panelFromInspect ? "Back" : "Exit", exitToExtensionsList, "ghost");
   exitButton.classList.add("vl-exit");
-  exitButton.setAttribute("aria-label", "Exit Void Lock and return to Extensions");
+  exitButton.setAttribute("aria-label", panelFromInspect ? "Return to the chat room" : "Exit Void Lock and return to Extensions");
   exitButton.prepend(icon("exit"));
   headerActions.append(exitButton);
   header.append(brand, headerActions);
@@ -816,6 +926,10 @@ function openPanel(fromExtension: boolean): void {
 
 export function voidLockOpenPanel(): void {
   openPanel(false);
+}
+
+export function voidLockOpenRemotePanel(target: Character, group: AssetGroupItemName): void {
+  openPanel(false, { target, group });
 }
 
 export function voidLockOpenExtensionPanel(): void {
