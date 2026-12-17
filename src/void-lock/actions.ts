@@ -131,7 +131,14 @@ export async function voidLockApplyUpdate(
   const context: VoidLockUpdateContext = {
     authorised: true,
     strict: storage.strict === true || (update.strict ?? entry.strict) === true,
-    current: { baseLock: entry.baseLock, minimumRole: entry.minimumRole, soleKey: entry.soleKey, strict: entry.strict },
+    current: {
+      baseLock: entry.baseLock,
+      minimumRole: entry.minimumRole,
+      soleKey: entry.soleKey,
+      strict: entry.strict,
+      strictLockedBy: entry.strictLockedBy,
+      strictPermanent: entry.strictPermanent
+    },
     self: actor.MemberNumber === wearer.MemberNumber,
     placer: actor.MemberNumber === entry.owner || actor.MemberNumber === wearer.MemberNumber,
     owner: relation.owner,

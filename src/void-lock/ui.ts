@@ -3,7 +3,7 @@ import { VOID_LOCK_ASSET_IMAGE } from "./asset";
 import { voidLockApplyUpdate, voidLockPlace, voidLockSetCombination, voidLockUnlock } from "./actions";
 import { voidLockAppendLog } from "./log";
 import { voidLockCopyProfileName, voidLockWithProfile } from "./profiles";
-import { voidLockBroadcastSnapshot, voidLockRequestSingleKey, voidLockSendPlaceRequest } from "./network";
+import { voidLockBroadcastSnapshot, voidLockRequestSingleKey, voidLockSendPerLockStrictRequest, voidLockSendPlaceRequest } from "./network";
 import { voidLockGetSettings, voidLockHasKey } from "./registry";
 import { voidLockHolderMember } from "./sole-key";
 import { voidLockWriteStrictMarker, voidLockState, voidLockSaveStorage } from "./storage";
@@ -369,6 +369,11 @@ function pageRemoteLock(): HTMLElement {
   detail.append(node("p", "vl-muted", "Current keyholder: #" + String(voidLockHolderMember(entry))));
   detail.append(node("p", "vl-muted", entry.soleKey ? "Single-key mode is already active." : "Single-key mode is not active."));
   detail.append(node("p", "vl-muted", entry.strict ? "Strict Mode is active for this lock." : "Strict Mode is not active for this lock."));
+  if (entry.strictLockedBy !== undefined) {
+    detail.append(node("p", "vl-muted", entry.strictPermanent
+      ? "Strict Mode is permanent for this lock."
+      : "Strict Mode was locked by #" + String(entry.strictLockedBy) + "."));
+  }
   const hasKey = voidLockHasKey(group, Player, target);
   detail.append(node("p", "vl-muted", hasKey
     ? "Your character currently has permission to unlock this seal."
@@ -391,6 +396,23 @@ function pageRemoteLock(): HTMLElement {
   action.disabled = target.IsPlayer() || entry.soleKey === true || !hasKey;
   const actions = node("div", "vl-actions");
   actions.append(action);
+
+  const isSoleHolder = !target.IsPlayer() && entry.soleKey === true &&
+    Player.MemberNumber === voidLockHolderMember(entry);
+  if (isSoleHolder && entry.strict === true && entry.strictLockedBy === undefined && !entry.strictPermanent) {
+    actions.append(button("Lock Strict Mode", () => {
+      voidLockSendPerLockStrictRequest(target, group, "lock");
+      toast("Strict Mode lock request sent to the wearer.");
+    }, "danger"));
+  }
+  if (isSoleHolder && entry.strict === true && entry.strictLockedBy === Player.MemberNumber && !entry.strictPermanent) {
+    actions.append(button("Make Strict Mode Permanent", () => {
+      if (!confirm("This will permanently lock Strict Mode for " + entry.item.name +
+          ". It cannot be disabled through Void Lock. Continue?")) return;
+      voidLockSendPerLockStrictRequest(target, group, "permanent");
+      toast("Permanent Strict Mode request sent to the wearer for confirmation.");
+    }, "danger"));
+  }
   detail.append(actions);
   page.append(detail);
   return page;

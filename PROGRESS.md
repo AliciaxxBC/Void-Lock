@@ -364,3 +364,20 @@ Stages 2–5 remain intentionally unstarted until stage 1's CI run is checked. V
 
 - [ ] Stage 4 — Holder locking of Strict Mode while holding the only key, then permanent Strict Mode with a second confirmation.
 - [ ] Stage 5 — Safeword clears lock and strict state, with regression coverage for both existing release hooks.
+
+
+### Stage 4 — Holder-locked and permanent per-lock Strict Mode
+
+- [x] Add per-lock locked-by identity and permanent state, separate from character-wide Strict Mode.
+- [x] Only the current sole keyholder can request the lock step, and only after per-lock Strict Mode is enabled.
+- [x] The wearer validates the request sender, target, group, sole-key state and holder identity, then gives a dedicated confirmation before locking Strict Mode.
+- [x] The lock step prevents the wearer from disabling that lock's Strict Mode in the settings flow.
+- [x] A second permanent action is only available to the same holder after the lock step; the holder must confirm locally and the wearer must confirm separately.
+- [x] Per-lock locked/permanent state is included in lock snapshots and excluded from shared settings sync.
+- [x] Added regression coverage for holder identity, required first step, second confirmation order, persistence, invalid identities and sync isolation.
+- [ ] GitHub Actions validation: pending.
+- [ ] Real Bondage Club client verification: pending.
+
+### Remaining requested stage
+
+- [ ] Stage 5 — Safeword clears locks, sole-key and strict state, with regression coverage against both existing release hooks.

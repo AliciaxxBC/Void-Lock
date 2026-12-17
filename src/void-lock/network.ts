@@ -9,6 +9,7 @@ import { voidLockAppendLog } from "./log";
 import { voidLockPromptSingleKey } from "./consent";
 import { voidLockCanGrantSingleKey, voidLockGrantSingleKey, voidLockHolderMember, voidLockAllowsCombinationUnlock } from "./sole-key";
 import { voidLockBlockDecision, voidLockGetBlockMinimumRole, voidLockSetBlockControl, type VoidLockBlockKind } from "./block-controls";
+import { voidLockCanLockPerLockStrict, voidLockCanMakePerLockStrictPermanent, voidLockApplyPerLockStrictAction } from "./strict-lock";
 import type { VoidLockUpdate } from "./updates";
 
 type Group = AssetGroupItemName;
@@ -50,6 +51,15 @@ export function voidLockSendBlockRequest(wearer: Character, kind: VoidLockBlockK
 export function voidLockSendStrictRequest(wearer: Character, action: "enable" | "disable" | "lock" | "unlock" | "permanent"): void {
   if (typeof wearer.MemberNumber !== "number") return;
   voidLockSendPacket("request-strict", { target: wearer.MemberNumber, action }, wearer.MemberNumber);
+}
+
+export function voidLockSendPerLockStrictRequest(
+  wearer: Character,
+  group: Group,
+  action: "lock" | "permanent"
+): void {
+  if (typeof wearer.MemberNumber !== "number") return;
+  voidLockSendPacket("request-lock-strict", { target: wearer.MemberNumber, group, action }, wearer.MemberNumber);
 }
 
 function respond(member: number, name: string, data: Record<string, unknown>): void {
@@ -173,6 +183,57 @@ export function voidLockRegisterPackets(): void {
     if (ok) voidLockBroadcastSnapshot();
   });
 
+  voidLockOnPacket<{ target?: unknown; group?: unknown; action?: unknown }>("vl-request-lock-strict", (data, sender) => {
+    const member = sender.MemberNumber;
+    if (data.target !== Player.MemberNumber || !isGroup(data.group) ||
+        (data.action !== "lock" && data.action !== "permanent") ||
+        !Number.isSafeInteger(member) || (member as number) < 0 || sender.IsPlayer() ||
+        !ChatRoomCharacter?.some((character) => character.MemberNumber === member && character === sender)) return;
+
+    const group = data.group;
+    const action = data.action;
+    const entry = voidLockState.locks[group];
+    if (!entry) {
+      respond(member as number, "vl-lock-strict-result", { group, action, ok: false, reason: "missing" });
+      return;
+    }
+    const allowed = action === "lock"
+      ? voidLockCanLockPerLockStrict(entry, member)
+      : voidLockCanMakePerLockStrictPermanent(entry, member);
+    if (!allowed) {
+      respond(member as number, "vl-lock-strict-result", { group, action, ok: false, reason: "permission" });
+      return;
+    }
+
+    const prompt = action === "lock"
+      ? CharacterNickname(sender) + " requests to lock Strict Mode for " + group +
+        ". You will not be able to disable Strict Mode for this lock. Allow this?"
+      : CharacterNickname(sender) + " requests permanent Strict Mode for " + group +
+        ". This cannot be disabled through Void Lock. Allow this permanently?";
+    if (!confirm(prompt)) {
+      respond(member as number, "vl-lock-strict-result", { group, action, ok: false, reason: "refused" });
+      return;
+    }
+
+    const current = voidLockState.locks[group];
+    const stillAllowed = current && (action === "lock"
+      ? voidLockCanLockPerLockStrict(current, member)
+      : voidLockCanMakePerLockStrictPermanent(current, member));
+    if (!current || !stillAllowed ||
+        !voidLockApplyPerLockStrictAction(current, member, CharacterNickname(sender), action)) {
+      respond(member as number, "vl-lock-strict-result", { group, action, ok: false, reason: "stale" });
+      return;
+    }
+    voidLockState.log = voidLockAppendLog(voidLockState.log, {
+      kind: action === "lock" ? "lock_strict_locked" : "lock_strict_permanent",
+      group,
+      by: member as number
+    });
+    voidLockSaveStorage();
+    respond(member as number, "vl-lock-strict-result", { group, action, ok: true });
+    voidLockBroadcastSnapshot();
+  });
+
   voidLockOnPacket<{ target?: unknown; action?: unknown }>("vl-request-strict", (data, sender) => {
     if (data.target !== Player.MemberNumber ||
       !["enable", "disable", "lock", "unlock", "permanent"].includes(String(data.action))) return;
@@ -287,6 +348,11 @@ export function voidLockRegisterPackets(): void {
   });
   voidLockOnPacket<{ ok?: unknown }>("vl-strict-result", (data, sender) => {
     voidLockLogger.info("Strict-mode request " + (data.ok === true ? "accepted" : "refused") + " by " + CharacterNickname(sender) + ".");
+  });
+  voidLockOnPacket<{ group?: unknown; action?: unknown; ok?: unknown; reason?: unknown }>("vl-lock-strict-result", (data, sender) => {
+    if (!isGroup(data.group)) return;
+    voidLockLogger.info("Per-lock Strict Mode " + String(data.action) + " request " +
+      (data.ok === true ? "accepted" : "refused") + " by " + CharacterNickname(sender) + ".");
   });
 
   const chatRoomSync = (globalThis as typeof globalThis & { ChatRoomSync?: (...args: unknown[]) => unknown }).ChatRoomSync;

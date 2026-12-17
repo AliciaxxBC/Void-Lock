@@ -28,7 +28,7 @@ export interface VoidLockUpdate {
 export interface VoidLockUpdateContext {
   authorised: boolean;
   strict: boolean;
-  current: Pick<VoidLockEntry, "baseLock" | "minimumRole" | "soleKey" | "strict">;
+  current: Pick<VoidLockEntry, "baseLock" | "minimumRole" | "soleKey" | "strict" | "strictLockedBy" | "strictPermanent">;
   self: boolean;
   placer: boolean;
   owner: boolean;
@@ -83,7 +83,10 @@ export function voidLockSanitizeUpdate(update: VoidLockUpdate, ctx: VoidLockUpda
   }
   let strictConsent = false;
   if (typeof update.strict === "boolean") {
-    if (ctx.self || (ctx.current.strict === true && update.strict === true) ||
+    if (ctx.self) {
+      if (update.strict === true || (!ctx.current.strictLockedBy && !ctx.current.strictPermanent)) clean.strict = update.strict;
+      else return { valid: false };
+    } else if ((ctx.current.strict === true && update.strict === true) ||
         (update.strict === true && ctx.strictPermission === "allowed")) clean.strict = update.strict;
     else if (update.strict && ctx.strictPermission === "consent") strictConsent = true;
     else return { valid: false };
