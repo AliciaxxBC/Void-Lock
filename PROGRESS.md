@@ -393,13 +393,18 @@ Stages 2–5 remain intentionally unstarted until stage 1's CI run is checked. V
 
 ### Stage 5 — Safeword clears Void Lock state
 
+<badge>Completed</badge>
+
+- Implementation commit: `04bb2d1b5135214a3d71d2b3dde9c95771f9c7e9`.
+- Actions run #168: passed all verification steps.
+
 - [x] Clear all active Void Lock locks, sole-key assignments, per-lock Strict Mode/holder/permanent flags, global Strict Mode, sync assignments and combination attempt state before the game release function runs.
 - [x] Remove the permanent Strict Mode account marker and saved per-item Void Lock markers before release.
 - [x] Broadcast the cleared lock snapshot to room participants and persist the cleared wearer state.
 - [x] Preserve both existing Bondage Club release hook names (`ChatRoomSafewordRevert` and `ChatRoomSafewordRelease`); both call the same idempotent clear-before-release path.
 - [x] Remove the previous delayed safeword snapshot restoration so the original release is no longer reversed by Void Lock.
 - [x] Add regression tests for each release hook path, clear-before-release ordering, complete state removal and repeated-hook idempotency.
-- [ ] GitHub Actions validation: pending.
+- [x] GitHub Actions validation passed on commit `04bb2d1b5135214a3d71d2b3dde9c95771f9c7e9` (run #168).
 - [ ] Real Bondage Club client verification: pending.
 
-All five requested implementation stages are now on this branch. Merge and live deployment remain blocked until stage 5 CI and the full final verification pass.
+All five requested implementation stages are complete on this branch. The five stage-specific Actions runs passed. Real Bondage Club client verification remains a separate manual check; the feature-branch Pages deployment is skipped by design.
