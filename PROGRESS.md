@@ -381,3 +381,5 @@ Stages 2–5 remain intentionally unstarted until stage 1's CI run is checked. V
 ### Remaining requested stage
 
 - [ ] Stage 5 — Safeword clears locks, sole-key and strict state, with regression coverage against both existing release hooks.
+
+- Stage 4 first CI run (#163) caught a TypeScript test assertion accessing deliberately omitted sync-config fields; the assertions now inspect the sanitized runtime object shape. Awaiting rerun.

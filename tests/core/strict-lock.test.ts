@@ -73,8 +73,9 @@ describe("holder-locked per-lock Strict Mode", () => {
       strictLockedByName: "Holder",
       strictPermanent: true
     }]);
-    expect(synced[0]?.strictLockedBy).toBeUndefined();
-    expect(synced[0]?.strictPermanent).toBeUndefined();
+    const syncedRecord = synced[0] as unknown as Record<string, unknown>;
+    expect(syncedRecord.strictLockedBy).toBeUndefined();
+    expect(syncedRecord.strictPermanent).toBeUndefined();
     const materialized = voidLockMaterializeSync(synced, "ItemArms", value);
     expect(materialized.strictLockedBy).toBe(25);
     expect(materialized.strictPermanent).toBe(true);
